@@ -12,7 +12,7 @@ class EvaluationResult extends Model
     /** @use HasFactory<EvaluationResultFactory> */
     use HasFactory;
 
-    protected $fillable = ['evaluation_run_id', 'evaluation_case_id', 'agent_profile_id', 'score', 'outcome', 'notes', 'criterion_results'];
+    protected $fillable = ['evaluation_run_id', 'evaluation_case_id', 'agent_profile_id', 'agent_version_id', 'score', 'outcome', 'notes', 'criterion_results'];
 
     protected function casts(): array
     {
@@ -32,5 +32,10 @@ class EvaluationResult extends Model
     public function agent(): BelongsTo
     {
         return $this->belongsTo(AgentProfile::class, 'agent_profile_id');
+    }
+
+    public function agentVersion(): BelongsTo
+    {
+        return $this->belongsTo(AgentVersion::class, 'agent_version_id');
     }
 }

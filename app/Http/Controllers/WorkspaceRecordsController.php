@@ -356,26 +356,45 @@ class WorkspaceRecordsController extends Controller
 
         $suites = EvaluationSuite::where('workspace_id', $workspace->id)->with('cases')->withCount('cases')->latest()->paginate(15);
         $results = EvaluationResult::whereHas('run', fn ($query) => $query->where('workspace_id', $workspace->id))
-            ->with(['evaluationCase', 'agent', 'run'])
+            ->with(['evaluationCase', 'agent', 'agentVersion', 'run'])
             ->latest()
             ->limit(8)
             ->get();
         $comparisons = EvaluationResult::query()
-            ->selectRaw('agent_profiles.name as agent_name, AVG(evaluation_results.score) as average_score, COUNT(*) as result_count')
+            ->selectRaw('agent_profiles.name as agent_name, agent_versions.version_number as version_number, AVG(evaluation_results.score) as average_score, COUNT(*) as result_count')
             ->join('evaluation_runs', 'evaluation_runs.id', '=', 'evaluation_results.evaluation_run_id')
             ->leftJoin('agent_profiles', 'agent_profiles.id', '=', 'evaluation_results.agent_profile_id')
+            ->leftJoin('agent_versions', 'agent_versions.id', '=', 'evaluation_results.agent_version_id')
             ->where('evaluation_runs.workspace_id', $workspace->id)
             ->whereNotNull('evaluation_results.score')
-            ->groupBy('agent_profiles.id', 'agent_profiles.name')
+            ->groupBy('agent_profiles.id', 'agent_profiles.name', 'agent_versions.id', 'agent_versions.version_number')
             ->get();
+        $scoredResults = EvaluationResult::whereNotNull('score')
+            ->whereHas('run', fn ($query) => $query->where('workspace_id', $workspace->id));
+        $currentPeriodStart = now()->subDays(30)->startOfDay();
+        $currentPeriodEnd = now()->endOfDay();
+        $previousPeriodEnd = $currentPeriodStart->copy()->subSecond();
+        $previousPeriodStart = $currentPeriodStart->copy()->subDays(30);
+        $currentPeriodSummary = (clone $scoredResults)
+            ->whereHas('run', fn ($query) => $query->whereBetween('evaluated_at', [$currentPeriodStart, $currentPeriodEnd]))
+            ->selectRaw('AVG(score) as average_score, COUNT(*) as result_count')
+            ->first();
+        $previousPeriodSummary = (clone $scoredResults)
+            ->whereHas('run', fn ($query) => $query->whereBetween('evaluated_at', [$previousPeriodStart, $previousPeriodEnd]))
+            ->selectRaw('AVG(score) as average_score, COUNT(*) as result_count')
+            ->first();
 
         return view('app.evaluations', [
             'workspace' => $workspace,
             'suites' => $suites,
             'results' => $results,
             'comparisons' => $comparisons,
+            'currentPeriodSummary' => $currentPeriodSummary,
+            'previousPeriodSummary' => $previousPeriodSummary,
+            'currentPeriodStart' => $currentPeriodStart,
+            'previousPeriodStart' => $previousPeriodStart,
             'executions' => ExecutionRecord::where('workspace_id', $workspace->id)->latest()->limit(100)->get(),
-            'agents' => AgentProfile::where('workspace_id', $workspace->id)->orderBy('name')->get(),
+            'agents' => AgentProfile::where('workspace_id', $workspace->id)->with(['versions' => fn ($query) => $query->orderByDesc('version_number')])->orderBy('name')->get(),
         ]);
     }
 
@@ -424,6 +443,7 @@ class WorkspaceRecordsController extends Controller
             'evaluation_case_id' => ['required', 'integer', Rule::exists('evaluation_cases', 'id')->whereIn('evaluation_suite_id', EvaluationSuite::where('workspace_id', $workspace->id)->select('id'))],
             'execution_record_id' => ['nullable', 'integer', Rule::exists('execution_records', 'id')->where('workspace_id', $workspace->id)],
             'agent_profile_id' => ['nullable', 'integer', Rule::exists('agent_profiles', 'id')->where('workspace_id', $workspace->id)],
+            'agent_version_id' => ['nullable', 'integer', Rule::exists('agent_versions', 'id')->whereIn('agent_profile_id', AgentProfile::where('workspace_id', $workspace->id)->select('id'))],
             'score' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'outcome' => ['required', Rule::in(['pass', 'fail', 'needs_review', 'unscored'])],
             'notes' => ['nullable', 'string', 'max:4000'],
@@ -431,8 +451,15 @@ class WorkspaceRecordsController extends Controller
         $evaluationCase = EvaluationCase::whereKey($data['evaluation_case_id'])
             ->whereIn('evaluation_suite_id', EvaluationSuite::where('workspace_id', $workspace->id)->select('id'))
             ->firstOrFail();
+        $agentVersion = isset($data['agent_version_id']) ? AgentVersion::findOrFail($data['agent_version_id']) : null;
 
-        DB::transaction(function () use ($data, $request, $workspace, $evaluationCase): void {
+        if ($agentVersion && isset($data['agent_profile_id']) && $agentVersion->agent_profile_id !== (int) $data['agent_profile_id']) {
+            throw ValidationException::withMessages(['agent_version_id' => 'Choose a version belonging to the selected agent.']);
+        }
+
+        $agentProfileId = $agentVersion?->agent_profile_id ?? ($data['agent_profile_id'] ?? null);
+
+        DB::transaction(function () use ($data, $request, $workspace, $evaluationCase, $agentProfileId): void {
             $run = EvaluationRun::create([
                 'workspace_id' => $workspace->id,
                 'evaluation_suite_id' => $evaluationCase->evaluation_suite_id,
@@ -445,7 +472,8 @@ class WorkspaceRecordsController extends Controller
             EvaluationResult::create([
                 'evaluation_run_id' => $run->id,
                 'evaluation_case_id' => $evaluationCase->id,
-                'agent_profile_id' => $data['agent_profile_id'] ?? null,
+                'agent_profile_id' => $agentProfileId,
+                'agent_version_id' => $data['agent_version_id'] ?? null,
                 'score' => $data['score'] ?? null,
                 'outcome' => $data['outcome'],
                 'notes' => $data['notes'] ?? null,

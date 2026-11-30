@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\AgentProfile;
+use App\Models\AgentVersion;
 use App\Models\EvaluationCase;
+use App\Models\EvaluationResult;
+use App\Models\EvaluationRun;
 use App\Models\EvaluationSuite;
 use App\Models\User;
 use App\Models\Workspace;
@@ -83,17 +87,21 @@ class MarketingAndEvaluationTest extends TestCase
         $user->update(['current_workspace_id' => $workspace->id]);
         $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'created_by' => $user->id, 'name' => 'Response quality', 'category' => 'Quality']);
         $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Clear answer', 'objective' => 'Answer the user accurately', 'criteria' => ['Accuracy']]);
+        $agent = AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Support reviewer']);
+        $version = AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 1, 'configuration' => ['review' => 'strict']]);
 
         $response = $this->actingAs($user)->post(route('workspace.evaluation-results.store'), [
             'evaluation_case_id' => $case->id,
+            'agent_profile_id' => $agent->id,
+            'agent_version_id' => $version->id,
             'outcome' => 'pass',
             'score' => 87.5,
             'notes' => 'Clear and accurate.',
         ]);
 
         $response->assertSessionHas('status', 'Evaluation result recorded.');
-        $this->assertDatabaseHas('evaluation_results', ['evaluation_case_id' => $case->id, 'outcome' => 'pass', 'score' => 87.5]);
-        $this->get(route('workspace.evaluations'))->assertOk()->assertSee('87.5 / 100');
+        $this->assertDatabaseHas('evaluation_results', ['evaluation_case_id' => $case->id, 'agent_profile_id' => $agent->id, 'agent_version_id' => $version->id, 'outcome' => 'pass', 'score' => 87.5]);
+        $this->get(route('workspace.evaluations'))->assertOk()->assertSee('87.5 / 100')->assertSee('Support reviewer · v1');
     }
 
     public function test_evaluator_cannot_record_another_workspaces_case(): void
@@ -113,6 +121,54 @@ class MarketingAndEvaluationTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('evaluation_case_id');
+        $this->assertDatabaseCount('evaluation_runs', 0);
+    }
+
+    public function test_evaluation_reports_compare_agent_versions_and_adjacent_periods(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Evaluator']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'name' => 'Reliability', 'category' => 'Quality']);
+        $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Reliable answer', 'objective' => 'Review consistency', 'criteria' => ['Consistency']]);
+        $agent = AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Reliability agent']);
+        $firstVersion = AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 1, 'configuration' => ['revision' => 1]]);
+        $secondVersion = AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 2, 'configuration' => ['revision' => 2]]);
+
+        foreach ([[$firstVersion, 70, now()->subDays(40)], [$secondVersion, 90, now()->subDays(2)]] as [$version, $score, $evaluatedAt]) {
+            $run = EvaluationRun::create(['workspace_id' => $workspace->id, 'evaluation_suite_id' => $suite->id, 'evaluated_at' => $evaluatedAt, 'source' => 'manual']);
+            EvaluationResult::create(['evaluation_run_id' => $run->id, 'evaluation_case_id' => $case->id, 'agent_profile_id' => $agent->id, 'agent_version_id' => $version->id, 'score' => $score, 'outcome' => 'pass']);
+        }
+
+        $this->actingAs($user)->get(route('workspace.evaluations'))
+            ->assertOk()
+            ->assertSee('Reliability agent · v1')
+            ->assertSee('Reliability agent · v2')
+            ->assertSee('Recent 30 days')
+            ->assertSee('Previous 30 days')
+            ->assertSee('90.0 / 100')
+            ->assertSee('70.0 / 100');
+    }
+
+    public function test_evaluator_cannot_attach_an_agent_version_from_another_workspace(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $otherWorkspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Evaluator']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'name' => 'Quality', 'category' => 'Reliability']);
+        $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Review case', 'objective' => 'Check response', 'criteria' => []]);
+        $otherAgent = AgentProfile::factory()->create(['workspace_id' => $otherWorkspace->id]);
+        $otherVersion = AgentVersion::create(['agent_profile_id' => $otherAgent->id, 'version_number' => 1, 'configuration' => []]);
+
+        $this->actingAs($user)->from(route('workspace.evaluations'))->post(route('workspace.evaluation-results.store'), [
+            'evaluation_case_id' => $case->id,
+            'agent_version_id' => $otherVersion->id,
+            'outcome' => 'pass',
+        ])->assertSessionHasErrors('agent_version_id');
+
         $this->assertDatabaseCount('evaluation_runs', 0);
     }
 }
