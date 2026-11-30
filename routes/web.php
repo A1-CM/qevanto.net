@@ -1,7 +1,69 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MarketingController;
+use App\Http\Controllers\WorkspaceRecordsController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::controller(MarketingController::class)->group(function (): void {
+    Route::get('/', 'home')->name('home');
+    Route::get('/product', 'product')->name('product');
+    Route::get('/pricing', 'pricing')->name('pricing');
+    Route::get('/use-cases', 'useCases')->name('use-cases');
+    Route::get('/blog', 'blog')->name('blog.index');
+    Route::get('/blog/{slug}', 'article')->name('blog.show');
+    Route::get('/privacy', 'privacy')->name('privacy');
+    Route::get('/terms', 'terms')->name('terms');
+});
+
+Route::get('/contact', [ContactController::class, 'create'])->name('contact');
+Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1')->name('register.store');
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.store');
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/email/verify', fn () => view('auth.verify-email'))->middleware('throttle:6,1')->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+        $request->fulfill();
+
+        return redirect()->route('dashboard');
+    })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', function (Request $request) {
+        $request->user()->sendEmailVerificationNotification();
+
+        return back()->with('status', 'A new verification link has been sent.');
+    })->middleware('throttle:6,1')->name('verification.send');
+    Route::middleware('verified')->group(function (): void {
+        Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        Route::prefix('workspace')->name('workspace.')->controller(WorkspaceRecordsController::class)->group(function (): void {
+            Route::get('/agents', 'agents')->name('agents');
+            Route::post('/agents', 'storeAgent')->middleware('throttle:30,1')->name('agents.store');
+            Route::get('/workflows', 'workflows')->name('workflows');
+            Route::post('/workflows', 'storeWorkflow')->middleware('throttle:30,1')->name('workflows.store');
+            Route::get('/executions', 'executions')->name('executions');
+            Route::post('/executions', 'storeExecution')->middleware('throttle:30,1')->name('executions.store');
+            Route::get('/evaluations', 'evaluations')->name('evaluations');
+            Route::post('/evaluations', 'storeEvaluation')->middleware('throttle:30,1')->name('evaluations.store');
+        });
+    });
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });
