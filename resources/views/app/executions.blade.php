@@ -37,10 +37,10 @@
     <section class="panel">
         <h2>Recorded runs · {{ $executions->total() }}</h2>
         @forelse($executions as $run)
-            <article style="border-top:1px solid #e8e9f1;padding:14px 0">
+            <article style="border-top:1px solid #e3edef;padding:14px 0">
                 <div class="table-row" style="border:0;padding:0"><div><strong>{{ $run->name }}</strong><small>{{ ucfirst($run->source) }} · {{ $run->created_at->format('M j, Y') }} · {{ $run->tasks_count }} task(s) @if($run->external_id)· ID {{ $run->external_id }}@endif</small>@if($run->started_at || $run->ended_at)<small>Started {{ $run->started_at?->format('M j, Y H:i') ?? 'not recorded' }} · Ended {{ $run->ended_at?->format('M j, Y H:i') ?? 'not recorded' }}</small>@endif</div><span class="table-secondary">{{ ucfirst($run->status) }}</span><span class="status-label">{{ ucfirst($run->source) }}</span></div>
                 @if($run->tasks->isNotEmpty())
-                    <details style="margin-top:8px"><summary style="font-size:10px;color:#5d49a8;cursor:pointer">Review task evidence</summary>
+                    <details style="margin-top:8px"><summary style="font-size:10px;color:#087f78;cursor:pointer">Review task evidence</summary>
                         @foreach($run->tasks as $task)
                             <div class="feature-card" style="min-height:0;padding:13px;margin-top:8px">
                                 <div class="table-row" style="border:0;padding:0"><div><strong>{{ $task->name }}</strong><small>{{ $task->agent?->name ?? 'Agent not specified' }} · {{ $task->duration_ms !== null ? $task->duration_ms.' ms' : 'Duration not recorded' }}</small></div><span></span><span class="status-label">{{ ucfirst($task->status) }}</span></div>

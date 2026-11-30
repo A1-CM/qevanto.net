@@ -17,7 +17,7 @@
                 <div class="run-row"><div class="run-name"><span class="run-icon">↗</span>Research brief</div><span>Version 2.1</span><span class="run-status">Reviewed</span></div>
                 <div class="run-row"><div class="run-name"><span class="run-icon">◎</span>Invoice check</div><span>Manual import</span><span class="run-status">Recorded</span></div>
             </div>
-            <p style="font-size:9px;color:#7c7e92;margin:10px 4px 0">Example interface only. Counts and records shown are illustrative.</p>
+            <p style="font-size:9px;color:#718693;margin:10px 4px 0">Example interface only. Counts and records shown are illustrative.</p>
         </div>
     </div>
 </section>

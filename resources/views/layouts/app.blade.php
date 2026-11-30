@@ -34,7 +34,7 @@
                 <div style="color:#a7a8c2;margin-top:4px">{{ auth()->user()->currentWorkspace?->name }}</div>
                 <form method="post" action="{{ route('logout') }}" style="margin-top:14px">
                     @csrf
-                    <button style="background:none;border:0;color:#d7d7e8;padding:0;font:inherit;cursor:pointer">Sign out</button>
+                    <button style="background:none;border:0;color:#d7e4e8;padding:0;font:inherit;cursor:pointer">Sign out</button>
                 </form>
             </div>
         </aside>
