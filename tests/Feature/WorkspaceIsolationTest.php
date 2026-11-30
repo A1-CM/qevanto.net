@@ -19,6 +19,7 @@ use App\Models\WorkspaceInvitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class WorkspaceIsolationTest extends TestCase
@@ -265,6 +266,40 @@ class WorkspaceIsolationTest extends TestCase
         $this->assertDatabaseHas('workspace_members', ['workspace_id' => $workspace->id, 'user_id' => $user->id, 'role' => 'Evaluator']);
         $this->assertDatabaseMissing('subscriptions', ['workspace_id' => $workspace->id]);
         $this->assertNotNull($invitation->fresh()->accepted_at);
+    }
+
+    public function test_opening_a_signed_invitation_does_not_accept_it_until_the_user_confirms(): void
+    {
+        $user = User::factory()->create(['email' => 'invitee@example.test']);
+        $workspace = Workspace::factory()->create(['name' => 'Research operations']);
+        $owner = User::factory()->create();
+        $workspace->members()->attach($owner, ['role' => 'Owner']);
+        $invitation = WorkspaceInvitation::create([
+            'workspace_id' => $workspace->id,
+            'invited_by' => $owner->id,
+            'email' => $user->email,
+            'role' => 'Evaluator',
+            'token' => str_repeat('b', 64),
+            'expires_at' => now()->addDays(7),
+        ]);
+        $signedUrl = URL::temporarySignedRoute('workspace.invites.accept', now()->addMinutes(10), ['token' => $invitation->token]);
+
+        $this->actingAs($user)->get($signedUrl)
+            ->assertOk()
+            ->assertSee('Join Research operations')
+            ->assertSee('Accept invitation');
+
+        $this->assertDatabaseMissing('workspace_members', ['workspace_id' => $workspace->id, 'user_id' => $user->id]);
+        $this->assertNull($invitation->fresh()->accepted_at);
+        $this->assertDatabaseMissing('audit_logs', ['workspace_id' => $workspace->id, 'action' => 'member.invitation_accepted']);
+
+        $this->actingAs($user)->post($signedUrl)
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'You joined Research operations.');
+
+        $this->assertDatabaseHas('workspace_members', ['workspace_id' => $workspace->id, 'user_id' => $user->id, 'role' => 'Evaluator']);
+        $this->assertNotNull($invitation->fresh()->accepted_at);
+        $this->assertDatabaseHas('audit_logs', ['workspace_id' => $workspace->id, 'user_id' => $user->id, 'action' => 'member.invitation_accepted']);
     }
 
     public function test_workflow_manager_can_create_and_update_an_evidence_linked_issue(): void

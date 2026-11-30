@@ -90,7 +90,8 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/workspace/settings', [WorkspaceSettingsController::class, 'update'])->name('workspace.settings.update');
         Route::post('/workspace/invitations', [WorkspaceTeamController::class, 'invite'])->middleware('throttle:10,1')->name('workspace.invite');
         Route::patch('/workspace/members/{member}/role', [WorkspaceTeamController::class, 'updateRole'])->name('workspace.members.role');
-        Route::get('/workspace/invitations/{token}/accept', [WorkspaceTeamController::class, 'accept'])->middleware('signed')->name('workspace.invites.accept');
+        Route::get('/workspace/invitations/{token}/accept', [WorkspaceTeamController::class, 'confirm'])->middleware('signed')->name('workspace.invites.accept');
+        Route::post('/workspace/invitations/{token}/accept', [WorkspaceTeamController::class, 'accept'])->middleware(['signed', 'throttle:6,1'])->name('workspace.invites.accept.store');
         Route::post('/workspace/switch', [WorkspaceTeamController::class, 'switch'])->name('workspace.switch');
     });
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
