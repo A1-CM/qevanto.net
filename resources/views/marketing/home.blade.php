@@ -29,6 +29,15 @@
         <article class="feature-card"><div class="feature-icon">◉</div><h3>Make outcomes reviewable</h3><p>Record runs and evaluations with their source, outcomes, notes, and follow-up—without hiding missing data.</p></article>
     </div>
 </div></section>
+<section class="section"><div class="section-inner">
+    <div class="section-heading"><span class="eyebrow">Made for the people around the system</span><h2>One operating picture, shaped for each role.</h2><p>Qevanto gives engineering, workflow, and evaluation teams a shared record while preserving the responsibilities each group owns.</p></div>
+    <div class="card-grid">
+        <article class="feature-card"><div class="feature-icon">⌘</div><h3>AI engineers</h3><p>Document agent responsibilities and versions, connect them to workflow definitions, and keep technical references reviewable.</p></article>
+        <article class="feature-card"><div class="feature-icon">⌁</div><h3>Platform and AgentOps teams</h3><p>Make handoffs, ownership, imported run evidence, and outstanding follow-up easier to review across a team.</p></article>
+        <article class="feature-card"><div class="feature-icon">◉</div><h3>Evaluators and governance teams</h3><p>Keep cases and criteria explicit, compare recorded results, and show which evidence is available or missing.</p></article>
+    </div>
+    <p style="text-align:center;margin:24px 0 0"><a class="button button-light" href="{{ route('use-cases') }}">Explore use cases by role →</a></p>
+</div></section>
 <section class="section"><div class="section-inner split">
     <div><span class="eyebrow">A practical operating loop</span><h2>Every useful improvement starts with a traceable record.</h2><p>Qevanto helps teams agree on what was configured, what should happen, what did happen, and what the evidence says.</p><ul class="list-check"><li>Keep agent and workflow versions in view</li><li>Record execution evidence manually or by import</li><li>Compare evaluation results across versions</li><li>Capture issues, ownership, and next steps</li></ul><a class="button button-dark" href="{{ route('product') }}">See how it fits together →</a></div>
     <div class="process-list"><div class="process-row"><b class="process-number">01</b><div><strong>Configure</strong><span>Document the agent and its version</span></div></div><div class="process-row"><b class="process-number">02</b><div><strong>Define</strong><span>Map the workflow and its dependencies</span></div></div><div class="process-row"><b class="process-number">03</b><div><strong>Record</strong><span>Capture a run or import its evidence</span></div></div><div class="process-row"><b class="process-number">04</b><div><strong>Evaluate</strong><span>Review outcomes against clear criteria</span></div></div></div>

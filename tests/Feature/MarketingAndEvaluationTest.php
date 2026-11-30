@@ -93,6 +93,9 @@ class MarketingAndEvaluationTest extends TestCase
             ->assertOk()
             ->assertSee('Explore the product')
             ->assertSee('href="'.route('product').'"', false)
+            ->assertSee('AI engineers')
+            ->assertSee('Platform and AgentOps teams')
+            ->assertSee('href="'.route('use-cases').'"', false)
             ->assertDontSee('>Sign in</a>');
     }
 
