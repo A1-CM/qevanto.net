@@ -607,6 +607,24 @@ class WorkspaceIsolationTest extends TestCase
         $this->assertDatabaseMissing('workspaces', ['id' => $workspace->id, 'name' => 'Unauthorized change']);
     }
 
+    public function test_viewer_sees_team_members_without_member_management_controls(): void
+    {
+        $viewer = User::factory()->create();
+        $owner = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($owner, ['role' => 'Owner']);
+        $workspace->members()->attach($viewer, ['role' => 'Viewer']);
+        $viewer->update(['current_workspace_id' => $workspace->id]);
+
+        $this->actingAs($viewer)->get(route('workspace.team'))
+            ->assertOk()
+            ->assertSee('Members · 2')
+            ->assertSee('read-only here')
+            ->assertDontSee('Invite a teammate')
+            ->assertDontSee(route('workspace.invite'), false)
+            ->assertDontSee('name="role"', false);
+    }
+
     public function test_member_role_changes_are_written_to_workspace_activity(): void
     {
         $admin = User::factory()->create();

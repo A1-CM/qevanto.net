@@ -20,9 +20,11 @@ class WorkspaceTeamController extends Controller
     public function index(Request $request): View
     {
         $workspace = $this->workspace($request->user());
+        $role = $workspace->members()->whereKey($request->user()->id)->firstOrFail()->pivot->role;
 
         return view('app.team', [
             'workspace' => $workspace,
+            'canManageMembers' => in_array($role, ['Owner', 'Admin'], true),
             'members' => $workspace->members()->orderBy('name')->get(),
             'invitations' => WorkspaceInvitation::where('workspace_id', $workspace->id)->whereNull('accepted_at')->where('expires_at', '>', now())->latest()->get(),
         ]);
