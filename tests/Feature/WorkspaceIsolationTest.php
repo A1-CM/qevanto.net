@@ -426,6 +426,55 @@ class WorkspaceIsolationTest extends TestCase
         $this->assertDatabaseMissing('workflow_definitions', ['workspace_id' => $workspace->id, 'name' => 'Circular task map']);
     }
 
+    public function test_ai_engineer_can_create_and_version_workflows_while_viewers_remain_read_only(): void
+    {
+        $engineer = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($engineer, ['role' => 'AI Engineer']);
+        $engineer->update(['current_workspace_id' => $workspace->id]);
+
+        $this->actingAs($engineer)->get(route('workspace.workflows'))
+            ->assertOk()
+            ->assertViewHas('canManageWorkflows', true)
+            ->assertSee('Define a workflow');
+
+        $this->post(route('workspace.workflows.store'), [
+            'name' => 'Engineer-owned workflow',
+            'tasks' => [['name' => 'Inspect result', 'stage' => 'review']],
+        ])->assertSessionHas('status', 'Workflow and first version saved.');
+
+        $workflow = WorkflowDefinition::where('workspace_id', $workspace->id)->firstOrFail();
+        $this->patch(route('workspace.workflows.update', $workflow), [
+            'name' => $workflow->name,
+            'change_summary' => 'Clarified the review step',
+            'tasks' => [['name' => 'Review recorded result', 'stage' => 'review']],
+        ])->assertSessionHas('status', 'Workflow updated and a new version recorded.');
+
+        $viewer = User::factory()->create();
+        $workspace->members()->attach($viewer, ['role' => 'Viewer']);
+        $viewer->update(['current_workspace_id' => $workspace->id]);
+
+        $this->actingAs($viewer)->get(route('workspace.workflows'))
+            ->assertOk()
+            ->assertViewHas('canManageWorkflows', false)
+            ->assertDontSee('Define a workflow')
+            ->assertDontSee('Edit workflow and record a new version');
+
+        $this->actingAs($viewer)->post(route('workspace.workflows.store'), [
+            'name' => 'Unauthorized workflow',
+            'tasks' => [['name' => 'Inspect result', 'stage' => 'review']],
+        ])->assertForbidden();
+
+        $this->patch(route('workspace.workflows.update', $workflow), [
+            'name' => $workflow->name,
+            'change_summary' => 'Unauthorized edit',
+            'tasks' => [['name' => 'Changed task', 'stage' => 'review']],
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('workflow_definitions', ['workspace_id' => $workspace->id, 'name' => 'Unauthorized workflow']);
+        $this->assertDatabaseHas('workflow_versions', ['workflow_definition_id' => $workflow->id, 'version_number' => 2]);
+    }
+
     public function test_workspace_screens_render_for_a_verified_member(): void
     {
         $user = User::factory()->create();

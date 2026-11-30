@@ -141,9 +141,11 @@ class WorkspaceRecordsController extends Controller
     public function workflows(Request $request): View
     {
         $workspace = $this->workspace($request->user());
+        $role = $workspace->members()->whereKey($request->user()->id)->firstOrFail()->pivot->role;
 
         return view('app.workflows', [
             'workspace' => $workspace,
+            'canManageWorkflows' => in_array($role, ['Owner', 'Admin', 'AI Engineer', 'Workflow Manager'], true),
             'workflows' => WorkflowDefinition::where('workspace_id', $workspace->id)->with(['creator:id,name', 'versions' => fn ($query) => $query->with('tasks.dependencies')->orderByDesc('version_number')])->latest()->paginate(15),
             'agents' => AgentProfile::where('workspace_id', $workspace->id)->orderBy('name')->get(),
         ]);
@@ -152,7 +154,7 @@ class WorkspaceRecordsController extends Controller
     public function storeWorkflow(Request $request): RedirectResponse
     {
         $workspace = $this->workspace($request->user());
-        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'Workflow Manager']);
+        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'AI Engineer', 'Workflow Manager']);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:4000'],
@@ -224,7 +226,7 @@ class WorkspaceRecordsController extends Controller
     {
         $workspace = $this->workspace($request->user());
         abort_unless($workflow->workspace_id === $workspace->id, 404);
-        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'Workflow Manager']);
+        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'AI Engineer', 'Workflow Manager']);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:4000'],

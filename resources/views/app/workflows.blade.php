@@ -4,6 +4,7 @@
 <p class="subhead">Describe how work moves through stages, tasks, and assigned agents. Qevanto records the design; it does not execute it.</p>
 
 <div class="panel-grid" style="margin-top:24px;align-items:start">
+    @if($canManageWorkflows)
     <section class="panel">
         <h2>Define a workflow</h2>
         <form method="post" action="{{ route('workspace.workflows.store') }}">
@@ -28,6 +29,7 @@
             <div style="margin-top:15px"><button class="button button-dark">Save workflow →</button></div>
         </form>
     </section>
+    @endif
 
     <section class="panel">
         <h2>Your workflows · {{ $workflows->total() }}</h2>
@@ -35,6 +37,7 @@
             @php($currentVersion = $workflow->versions->first())
             <article style="padding:15px 0;border-top:1px solid #edf0eb">
                 <div class="table-row" style="border:0;padding:0"><div><strong>{{ $workflow->name }}</strong><small>{{ $workflow->description ?: 'Workflow description not added' }} · Owner: {{ $workflow->creator?->name ?? 'Unknown' }}</small></div><span class="table-secondary">v{{ $currentVersion?->version_number ?? '1' }}</span><span class="status-label">{{ ucfirst($workflow->status) }}</span></div>
+                @if($canManageWorkflows)
                 <details style="margin-top:12px">
                     <summary style="font-size:10px;color:#47734d;cursor:pointer">Edit workflow and record a new version</summary>
                     <form method="post" action="{{ route('workspace.workflows.update', $workflow) }}" style="padding-top:10px">
@@ -62,6 +65,7 @@
                         <button class="button button-light button-sm" style="margin-top:10px">Save new version</button>
                     </form>
                 </details>
+                @endif
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">@foreach($workflow->versions as $version)<span class="pill">v{{ $version->version_number }} · {{ $version->change_summary ?: 'No summary' }}</span>@endforeach</div>
             </article>
         @empty
