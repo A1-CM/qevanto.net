@@ -13,7 +13,7 @@
                     <h3><a style="color:inherit;text-decoration:none" href="{{ route('blog.show', $post->slug) }}">{{ $post->title }}</a></h3>
                     <p>{{ $post->excerpt }}</p>
                     @if($post->tags)<div class="pill-row" style="justify-content:flex-start;margin-top:12px">@foreach($post->tags as $tag)<span class="pill">{{ $tag }}</span>@endforeach</div>@endif
-                    <a href="{{ route('blog.show', $post->slug) }}" style="display:inline-block;margin-top:18px;color:#3c704a;font-size:12px">Read article →</a>
+                    <a href="{{ route('blog.show', $post->slug) }}" style="display:inline-block;margin-top:18px;color:#5d49a8;font-size:12px">Read article →</a>
                 </article>
             @endforeach
         </div>

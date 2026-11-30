@@ -16,3 +16,18 @@
 .app-mobile-nav{display:none}
 @media(max-width:620px){.app-topbar{height:auto;min-height:70px;flex-wrap:wrap;gap:10px;padding-top:12px;padding-bottom:10px}.app-mobile-nav{display:flex;order:3;flex-basis:100%;gap:7px;overflow-x:auto;padding:1px 0 5px;white-space:nowrap}.app-mobile-nav a{flex:0 0 auto;padding:8px 10px;border:1px solid #e2e3ef;border-radius:99px;background:#f8f8fc;color:#4e506b;text-decoration:none;font-size:10px}.app-mobile-nav a:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}}
 .process-row .status-label{display:inline-flex;align-items:center;margin:0;white-space:nowrap}
+
+body,button,input,textarea,select{font-family:var(--font-sans)}
+.billing-toggle{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 auto 26px}
+.billing-toggle button{border:1px solid #dedfed;border-radius:99px;background:#fff;color:#4e506b;padding:9px 16px;font:inherit;font-size:12px;cursor:pointer}
+.billing-toggle button[aria-pressed="true"]{background:#202040;border-color:#202040;color:#fff}
+.billing-toggle span{flex-basis:100%;text-align:center;color:#666981;font-size:11px}
+.billing-note{display:block;min-height:32px;margin-top:-12px;color:#666981;font-size:10px;line-height:1.5}
+.pricing-disclosure{max-width:700px;margin:24px auto 0;text-align:center;color:#666981;font-size:11px;line-height:1.7}
+.pricing-faq{max-width:780px;margin:76px auto 0}
+.pricing-faq .section-heading{margin-bottom:24px}
+.pricing-faq details{border-top:1px solid #dedfed;padding:18px 2px}
+.pricing-faq details:last-child{border-bottom:1px solid #dedfed}
+.pricing-faq summary{color:#202040;font-size:14px;font-weight:650;cursor:pointer}
+.pricing-faq details p{margin:12px 0 0;color:#666981;font-size:13px;line-height:1.7}
+@media(max-width:620px){.billing-toggle{margin-bottom:20px}.pricing-faq{margin-top:56px}}

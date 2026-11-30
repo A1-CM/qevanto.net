@@ -6,6 +6,7 @@
     <h1>Make every agent workflow easier to understand.</h1>
     <p>Bring agent context, workflow decisions, recorded outcomes, and evaluation evidence into one workspace your team can review together.</p>
     <div class="hero-buttons" style="justify-content:center"><a class="button button-dark" href="{{ route('register') }}">Create a workspace <span aria-hidden="true">→</span></a><a class="button button-light" href="{{ route('pricing') }}">Explore plans</a></div>
+    <p class="article-meta">Already have a workspace? <a href="{{ route('login') }}">Sign in</a></p>
     <p class="hero-note">Qevanto organizes records and evidence. It does not execute agents or connect to model providers.</p>
 </section>
 

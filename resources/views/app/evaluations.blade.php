@@ -83,7 +83,7 @@
         <article style="padding:14px 0;border-top:1px solid #e8e9f1">
             <div class="table-row" style="border:0;padding:0"><div><strong>{{ $suite->name }}</strong><small>{{ $suite->category }} · {{ $suite->cases_count }} case(s) · {{ $suite->description ?: 'No suite description' }}</small></div><span></span><span class="status-label">Defined</span></div>
             @foreach($suite->cases as $case)
-                <div style="margin:12px 0 0 16px;padding-left:12px;border-left:2px solid #e6ecdf">
+                <div style="margin:12px 0 0 16px;padding-left:12px;border-left:2px solid #e2e3ef">
                     <strong style="font-size:12px">{{ $case->name }}</strong>
                     <p style="margin:5px 0;font-size:11px">{{ $case->objective ?: 'No objective recorded' }}</p>
                     @if($case->expected_output)<small>Expected: {{ $case->expected_output }}</small>@endif

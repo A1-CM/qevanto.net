@@ -10,11 +10,11 @@
 <header class="topbar">
     <a class="brand" href="{{ route('home') }}"><span class="brand-mark">q</span>qevanto</a>
     <nav class="nav-links" aria-label="Main navigation">
-        <a href="{{ route('product') }}">Product</a><a href="{{ route('use-cases') }}">Use cases</a><a href="{{ route('pricing') }}">Pricing</a><a href="{{ route('blog.index') }}">Resources</a>
+        <a href="{{ route('product') }}">Product</a><a href="{{ route('use-cases') }}">Use cases</a><a href="{{ route('pricing') }}">Pricing</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('contact') }}">Contact</a>
     </nav>
     <div class="nav-actions">
-        @auth<a class="button button-light button-sm" href="{{ route('dashboard') }}">Workspace</a>@else<a class="button button-light button-sm" href="{{ route('login') }}">Sign in</a>@endauth
-        <a class="button button-dark button-sm" href="{{ route('contact') }}">Talk to our team <span aria-hidden="true">↗</span></a>
+        @auth<a class="button button-light button-sm" href="{{ route('dashboard') }}">Workspace</a>@endauth
+        <a class="button button-dark button-sm" href="{{ route('product') }}">Explore product <span aria-hidden="true">→</span></a>
     </div>
 </header>
 @if (session('status'))<div class="alert" style="max-width:1184px;margin:10px auto">{{ session('status') }}</div>@endif
@@ -30,7 +30,7 @@
     <strong>Your privacy choices</strong><p>Essential storage keeps sign-in and security working. Optional analytics stay off unless you allow them.</p>
     <div class="consent-actions"><button class="button button-dark button-sm" data-consent="essential">Essential only</button><button class="button button-light button-sm" data-consent="all">Allow analytics</button></div>
 </aside>
-<button class="chat-launch" id="chat-launch" aria-label="Open Qevanto assistant"><span class="brand-mark" aria-hidden="true">q</span></button>
+<button class="chat-launch" id="chat-launch" aria-label="Open Qevanto assistant" aria-expanded="false" aria-controls="chat-panel"><span class="brand-mark" aria-hidden="true">q</span></button>
 <section class="chat-panel" id="chat-panel" aria-label="Qevanto product assistant" data-endpoint="{{ route('assistant.chat') }}"><div class="chat-head"><span class="brand-mark" aria-hidden="true">q</span> Qevanto assistant <button type="button" id="chat-close" aria-label="Close assistant">×</button></div><div class="chat-body"><div class="chat-messages" id="chat-messages" aria-live="polite"><p class="chat-bubble chat-bubble-assistant">Hi! Ask me about Qevanto’s product, workflow, or early access.</p><div class="chat-suggestions"><button type="button" data-chat-suggestion="What does Qevanto do?">What does Qevanto do?</button><button type="button" data-chat-suggestion="Does Qevanto run AI agents?">Does it run agents?</button><button type="button" data-chat-suggestion="How can I learn about pricing?">Pricing and access</button></div></div><form id="chat-form"><label class="visually-hidden" for="chat-message">Ask about Qevanto</label><textarea id="chat-message" maxlength="1000" rows="2" placeholder="Ask a question…" required></textarea><button class="button button-dark button-sm" type="submit">Send</button></form><p class="chat-privacy">Public product assistant. Don’t share passwords or workspace data. When enabled, questions are sent to Groq.</p></div></section>
 </body>
 </html>

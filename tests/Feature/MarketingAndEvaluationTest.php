@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AgentProfile;
 use App\Models\AgentVersion;
+use App\Models\BlogPost;
 use App\Models\EvaluationCase;
 use App\Models\EvaluationResult;
 use App\Models\EvaluationRun;
@@ -91,7 +92,43 @@ class MarketingAndEvaluationTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Explore the product')
-            ->assertSee('href="'.route('product').'"', false);
+            ->assertSee('href="'.route('product').'"', false)
+            ->assertDontSee('>Sign in</a>');
+    }
+
+    public function test_product_page_is_the_public_entry_for_workspace_creation_and_sign_in(): void
+    {
+        $response = $this->get(route('product'));
+
+        $response->assertOk()
+            ->assertSee('href="'.route('register').'"', false)
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertSee('Already have a workspace?');
+    }
+
+    public function test_pricing_page_exposes_monthly_and_annual_options_without_claiming_live_checkout(): void
+    {
+        $this->get(route('pricing'))
+            ->assertOk()
+            ->assertSee('data-billing-period="monthly"', false)
+            ->assertSee('data-billing-period="annual"', false)
+            ->assertSee('Frequently asked questions')
+            ->assertSee('No payment provider or recurring charge is configured yet.')
+            ->assertDontSee('Buy now');
+    }
+
+    public function test_public_blog_starts_with_five_published_2026_articles(): void
+    {
+        $response = $this->get(route('blog.index'));
+
+        $response->assertOk()
+            ->assertSee('What an AgentOps inventory should capture')
+            ->assertSee('Version history as a team conversation')
+            ->assertSee('Design workflows people can inspect')
+            ->assertSee('A practical evaluation record: cases, criteria, evidence')
+            ->assertSee('Read run records without overstating what you know');
+
+        $this->assertSame(5, BlogPost::query()->where('status', 'published')->whereYear('published_at', 2026)->count());
     }
 
     public function test_contact_form_persists_a_valid_submission(): void

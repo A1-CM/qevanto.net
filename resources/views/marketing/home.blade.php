@@ -6,7 +6,7 @@
         <div><span class="eyebrow"><span class="eyebrow-dot"></span> Agent operations workspace</span>
             <h1>AI work is moving fast. <em>Make it understandable.</em></h1>
             <p class="hero-copy">Qevanto gives your team one clear place to document agents, map how work moves, record what happened, and evaluate results with evidence.</p>
-            <div class="hero-buttons"><a class="button button-dark" href="{{ route('product') }}">Explore the product <span>→</span></a><a class="button button-light" href="{{ route('register') }}">Create your workspace</a></div>
+            <div class="hero-buttons"><a class="button button-dark" href="{{ route('product') }}">Explore the product <span>→</span></a><a class="button button-light" href="{{ route('contact') }}">Talk to our team</a></div>
             <p class="hero-note">Designed for human oversight. Execution records are manual or imported.</p>
         </div>
         <div class="visual-card" aria-label="Illustration of a Qevanto operations dashboard">
@@ -17,7 +17,7 @@
                 <div class="run-row"><div class="run-name"><span class="run-icon">↗</span>Research brief</div><span>Version 2.1</span><span class="run-status">Reviewed</span></div>
                 <div class="run-row"><div class="run-name"><span class="run-icon">◎</span>Invoice check</div><span>Manual import</span><span class="run-status">Recorded</span></div>
             </div>
-            <p style="font-size:9px;color:#8b9890;margin:10px 4px 0">Example interface only. Counts and records shown are illustrative.</p>
+            <p style="font-size:9px;color:#7c7e92;margin:10px 4px 0">Example interface only. Counts and records shown are illustrative.</p>
         </div>
     </div>
 </section>
@@ -35,5 +35,5 @@
 </div></section>
 @if($testimonials->isNotEmpty())<section class="section section-soft"><div class="section-inner"><div class="section-heading"><span class="eyebrow">From the community</span><h2>Teams building with more clarity.</h2></div><div class="quote-grid">@foreach($testimonials as $testimonial)<article class="quote-card"><blockquote>“{{ $testimonial->quote }}”</blockquote><p><strong>{{ $testimonial->name }}</strong>@if($testimonial->role), {{ $testimonial->role }}@endif @if($testimonial->company), {{ $testimonial->company }}@endif</p></article>@endforeach</div></div></section>@endif
 <section class="section section-soft"><div class="section-inner split"><div><span class="eyebrow">Technology context</span><h2>Built for the AgentOps landscape, with honest boundaries.</h2><p>Qevanto helps teams keep their operating records organized alongside the wider AI ecosystem. NVIDIA technologies appear on the product page as technical positioning only; Qevanto does not currently integrate or run them.</p><a class="button button-light" href="{{ route('product') }}">Explore product and technology context →</a></div><div class="pill-row" style="justify-content:flex-start"><span class="pill">NeMo Agent Toolkit</span><span class="pill">Nemotron</span><span class="pill">NIM</span><span class="pill">Triton Inference Server</span><span class="pill">Dynamo</span></div></div></section>
-<section class="section"><div class="section-inner"><div class="cta-band"><div><h2>Bring your AI operations into focus.</h2><p>Start with a workspace for the team, agents, and workflows you already have.</p></div><a class="button button-dark" href="{{ route('register') }}">Get started →</a></div></div></section>
+<section class="section"><div class="section-inner"><div class="cta-band"><div><h2>Bring your AI operations into focus.</h2><p>See how a shared operating record can support the work your team already does.</p></div><a class="button button-dark" href="{{ route('product') }}">Explore the product →</a></div></div></section>
 @endsection

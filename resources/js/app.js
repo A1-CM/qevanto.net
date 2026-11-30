@@ -1,13 +1,27 @@
 const consentKey = 'qevanto-cookie-choice';
 const banner = document.querySelector('#consent-banner');
+const getCookieChoice = () => {
+    try {
+        return window.localStorage.getItem(consentKey);
+    } catch {
+        return null;
+    }
+};
+const saveCookieChoice = (choice) => {
+    try {
+        window.localStorage.setItem(consentKey, choice);
+    } catch {
+        // Cookie preferences remain usable for the current page when storage is unavailable.
+    }
+};
 
-if (banner && !localStorage.getItem(consentKey)) {
+if (banner && !getCookieChoice()) {
     banner.classList.add('show');
 }
 
 document.querySelectorAll('[data-consent]').forEach((button) => {
     button.addEventListener('click', () => {
-        localStorage.setItem(consentKey, button.dataset.consent);
+        saveCookieChoice(button.dataset.consent);
         banner?.classList.remove('show');
         const status = document.querySelector('[data-cookie-status]');
         if (status) {
@@ -19,12 +33,28 @@ document.querySelectorAll('[data-consent]').forEach((button) => {
 });
 
 const cookieStatus = document.querySelector('[data-cookie-status]');
-const savedCookieChoice = localStorage.getItem(consentKey);
+const savedCookieChoice = getCookieChoice();
 if (cookieStatus && savedCookieChoice) {
     cookieStatus.textContent = savedCookieChoice === 'all'
         ? 'Optional analytics are allowed for this browser. No analytics provider is currently installed.'
         : 'Only essential storage is allowed for this browser.';
 }
+
+document.querySelectorAll('[data-billing-period]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const period = button.dataset.billingPeriod;
+
+        document.querySelectorAll('[data-billing-period]').forEach((option) => {
+            option.setAttribute('aria-pressed', String(option === button));
+        });
+
+        document.querySelectorAll('[data-billing-label]').forEach((label) => {
+            label.textContent = period === 'annual'
+                ? 'Annual billing details will be announced before checkout.'
+                : 'Monthly billing details will be announced before checkout.';
+        });
+    });
+});
 
 const chatLaunch = document.querySelector('#chat-launch');
 const chatPanel = document.querySelector('#chat-panel');
