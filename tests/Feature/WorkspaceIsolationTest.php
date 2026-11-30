@@ -65,6 +65,13 @@ class WorkspaceIsolationTest extends TestCase
         $response->assertViewHas('agentCount', 1);
         $response->assertViewHas('runCount', 0);
         $response->assertViewHas('openIssues', 1);
+        $response->assertViewHas('completedSetupSteps', 1);
+        $response->assertViewHas('setupSteps', fn (array $steps): bool => count($steps) === 5
+            && $steps[0]['complete']
+            && ! $steps[0]['next']
+            && $steps[1]['next']
+            && ! $steps[2]['complete']);
+        $response->assertSee('1 of 5 setup steps complete.');
         $response->assertSee('Your first run starts with a record.');
     }
 

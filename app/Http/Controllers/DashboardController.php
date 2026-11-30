@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AgentProfile;
 use App\Models\AuditLog;
+use App\Models\EvaluationCase;
 use App\Models\EvaluationResult;
 use App\Models\ExecutionRecord;
 use App\Models\Issue;
@@ -25,12 +26,37 @@ class DashboardController extends Controller
             ->whereNotNull('score')
             ->selectRaw('AVG(score) as average_score, COUNT(*) as scored_result_count')
             ->first();
+        $agentCount = AgentProfile::where('workspace_id', $workspace->id)->count();
+        $workflowCount = WorkflowDefinition::where('workspace_id', $workspace->id)->count();
+        $runCount = ExecutionRecord::where('workspace_id', $workspace->id)->count();
+        $evaluationCaseCount = EvaluationCase::whereHas('suite', fn ($query) => $query->where('workspace_id', $workspace->id))->count();
+        $evaluationResultCount = (clone $evaluationResults)->count();
+        $setupSteps = [
+            ['number' => '01', 'title' => 'Add an agent profile', 'description' => 'Capture role, capabilities, and references', 'href' => route('workspace.agents'), 'complete' => $agentCount > 0],
+            ['number' => '02', 'title' => 'Map a workflow', 'description' => 'Describe tasks, handoffs, and dependencies', 'href' => route('workspace.workflows'), 'complete' => $workflowCount > 0],
+            ['number' => '03', 'title' => 'Record an execution', 'description' => 'Import evidence or add a manual record', 'href' => route('workspace.executions'), 'complete' => $runCount > 0],
+            ['number' => '04', 'title' => 'Create an evaluation case', 'description' => 'Define an objective and assessment criteria', 'href' => route('workspace.evaluations'), 'complete' => $evaluationCaseCount > 0],
+            ['number' => '05', 'title' => 'Record an evaluation result', 'description' => 'Review an outcome and preserve its evidence', 'href' => route('workspace.evaluations'), 'complete' => $evaluationResultCount > 0],
+        ];
+        $nextStepFound = false;
+        $completedSetupSteps = 0;
+
+        foreach ($setupSteps as &$setupStep) {
+            $setupStep['next'] = ! $setupStep['complete'] && ! $nextStepFound;
+            $nextStepFound = $nextStepFound || $setupStep['next'];
+            $completedSetupSteps += (int) $setupStep['complete'];
+        }
+
+        unset($setupStep);
 
         return view('app.dashboard', [
             'workspace' => $workspace,
-            'agentCount' => AgentProfile::where('workspace_id', $workspace->id)->count(),
-            'workflowCount' => WorkflowDefinition::where('workspace_id', $workspace->id)->count(),
-            'runCount' => ExecutionRecord::where('workspace_id', $workspace->id)->count(),
+            'agentCount' => $agentCount,
+            'workflowCount' => $workflowCount,
+            'runCount' => $runCount,
+            'setupSteps' => $setupSteps,
+            'completedSetupSteps' => $completedSetupSteps,
+            'setupComplete' => ! $nextStepFound,
             'openIssues' => Issue::where('workspace_id', $workspace->id)->whereIn('status', ['open', 'in_progress'])->count(),
             'recentRuns' => ExecutionRecord::where('workspace_id', $workspace->id)->latest()->limit(5)->get(),
             'recentEvaluations' => (clone $evaluationResults)->with(['evaluationCase', 'agent'])->latest()->limit(5)->get(),
