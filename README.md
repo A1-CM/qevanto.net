@@ -58,6 +58,23 @@ npm run build
 
 These commands check automated application behavior, compile the frontend assets, and format changed PHP files. They do not verify production cPanel configuration or replace a browser review of the public pages and workspace at desktop and mobile widths.
 
+## Launch readiness
+
+### Early-access release
+
+- [ ] Configure the `production` GitHub environment with the cPanel variables and secrets listed below.
+- [ ] Set the production database, mail transport, admin email, and contact inbox. Add Turnstile keys before accepting contact submissions; contact protection fails closed in production.
+- [ ] Add Google OAuth credentials only if Google sign-in should be available. Add the Groq key only if the public assistant should use the hosted model; it has a built-in fallback.
+- [ ] Set the `qevanto.net` domain to PHP 8.4 in cPanel and configure the scheduler cron shown below.
+- [ ] Run the deployment workflow and review its PHP 8.4 health check, then visit the public pages and exercise registration, email verification, contact protection, and the workspace at desktop and mobile widths.
+- [ ] Publish only business contact details and customer testimonials that have been explicitly approved. The site has no fabricated testimonials.
+
+The deploy workflow runs on pushes to `main`, so pushing that branch starts a production deployment. Use the manual rollback workflow if a release needs to be reverted.
+
+### Paid checkout
+
+Paid checkout remains disabled until the contracting entity, supported markets, plan limits, monthly and annual prices, currencies, cancellation/refund terms, and payment provider account are confirmed. After those choices, implement and verify hosted checkout, subscription lifecycle actions, signed idempotent webhooks, entitlements, and billing/renewal views together before enabling payment CTAs.
+
 ## Local setup
 
 ```sh
