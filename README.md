@@ -62,4 +62,4 @@ Production variables:
 
 The deployment workflow builds assets, installs production Composer dependencies, and deploys through a pinned A1-CM toolkit revision. The toolkit runs forced Laravel migrations before activating the release. Use the `Roll back Qevanto on cPanel` workflow to restore one of the retained releases.
 
-The GitHub Actions runner uses PHP 8.4. Set the production `qevanto.net` domain to PHP 8.4 (`ea-php84`) in cPanel MultiPHP Manager as well; the pinned toolkit's server-side migration check currently accepts PHP 8.3 and newer, so it does not by itself enforce the requested 8.4 host version.
+The GitHub Actions runner uses PHP 8.4. Set the production `qevanto.net` domain to PHP 8.4 (`ea-php84`) in cPanel MultiPHP Manager as well. The deployment health check now rejects a live runtime other than PHP 8.4, even though the pinned toolkit's migration precheck accepts PHP 8.3 and newer.

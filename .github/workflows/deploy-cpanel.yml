@@ -88,7 +88,7 @@ jobs:
           CPANEL_DOMAIN: ${{ vars.CPANEL_DOMAIN || 'qevanto.net' }}
           CPANEL_PUBLIC_DIR: ${{ inputs.public_dir || vars.CPANEL_PUBLIC_DIR || 'auto' }}
           CPANEL_ALLOW_INDEX_REPLACE: ${{ inputs.allow_index_replace || vars.CPANEL_ALLOW_INDEX_REPLACE == 'true' }}
-          CPANEL_HEALTH_PATH: ${{ vars.CPANEL_HEALTH_PATH || '/up' }}
+          CPANEL_HEALTH_PATH: /_health/php84
           CPANEL_DB_NAME: ${{ vars.CPANEL_DB_NAME }}
           CPANEL_DB_USER: ${{ vars.CPANEL_DB_USER }}
           DB_HOST: ${{ vars.DB_HOST }}

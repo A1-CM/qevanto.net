@@ -27,6 +27,13 @@ class MarketingAndEvaluationTest extends TestCase
         }
     }
 
+    public function test_deployment_health_check_rejects_a_php_runtime_other_than_84(): void
+    {
+        $expectedStatus = PHP_VERSION_ID >= 80400 && PHP_VERSION_ID < 80500 ? 200 : 503;
+
+        $this->get(route('health.php84'))->assertStatus($expectedStatus);
+    }
+
     public function test_cookie_preferences_explain_and_expose_both_available_choices(): void
     {
         $this->get(route('cookie-preferences'))
