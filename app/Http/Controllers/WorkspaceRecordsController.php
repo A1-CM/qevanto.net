@@ -390,6 +390,49 @@ class WorkspaceRecordsController extends Controller
             ->latest()
             ->limit(8)
             ->get();
+        $criterionComparisonRows = [];
+        $criterionOutcomeNames = ['pass', 'fail', 'needs_review', 'not_applicable'];
+        (clone $workspaceEvaluationResults)
+            ->with([
+                'evaluationCase' => fn ($query) => $query->whereHas('suite', fn ($suiteQuery) => $suiteQuery->where('workspace_id', $workspace->id)),
+                'agent' => fn ($query) => $query->where('workspace_id', $workspace->id),
+                'agentVersion' => fn ($query) => $query->whereIn('agent_profile_id', AgentProfile::where('workspace_id', $workspace->id)->select('id')),
+            ])
+            ->chunkById(500, function ($evaluationResults) use (&$criterionComparisonRows, $criterionOutcomeNames): void {
+                foreach ($evaluationResults as $result) {
+                    foreach ($result->criterion_results ?? [] as $criterionIndex => $criterionResult) {
+                        $outcome = $criterionResult['outcome'] ?? null;
+
+                        if (! in_array($outcome, $criterionOutcomeNames, true)) {
+                            continue;
+                        }
+
+                        $agentId = $result->agent?->getKey() ?? 'none';
+                        $agentVersionId = $result->agentVersion?->getKey() ?? 'none';
+                        $comparisonKey = implode(':', [$result->evaluation_case_id, $criterionIndex, $agentId, $agentVersionId]);
+
+                        if (! isset($criterionComparisonRows[$comparisonKey])) {
+                            $criterionComparisonRows[$comparisonKey] = [
+                                'case_name' => $result->evaluationCase->name,
+                                'criterion' => $criterionResult['criterion'] ?? 'Criterion not recorded',
+                                'agent_name' => $result->agent?->name ?? 'Agent not specified',
+                                'version_number' => $result->agentVersion?->version_number,
+                                'pass_count' => 0,
+                                'fail_count' => 0,
+                                'needs_review_count' => 0,
+                                'not_applicable_count' => 0,
+                                'result_count' => 0,
+                            ];
+                        }
+
+                        $criterionComparisonRows[$comparisonKey][$outcome.'_count']++;
+                        $criterionComparisonRows[$comparisonKey]['result_count']++;
+                    }
+                }
+            });
+        $criterionComparisons = collect(array_values($criterionComparisonRows))
+            ->sortBy(fn (array $comparison): string => implode('|', [$comparison['case_name'], $comparison['criterion'], $comparison['agent_name'], (string) ($comparison['version_number'] ?? '')]))
+            ->values();
         $comparisons = (clone $workspaceEvaluationResults)
             ->selectRaw('agent_profiles.name as agent_name, agent_versions.version_number as version_number, AVG(evaluation_results.score) as average_score, COUNT(*) as result_count')
             ->join('evaluation_runs', 'evaluation_runs.id', '=', 'evaluation_results.evaluation_run_id')
@@ -460,6 +503,7 @@ class WorkspaceRecordsController extends Controller
             'suites' => $suites,
             'evaluationCatalog' => $evaluationCatalog,
             'results' => $results,
+            'criterionComparisons' => $criterionComparisons,
             'comparisons' => $comparisons,
             'workflowComparisons' => $workflowComparisons,
             'runComparisons' => $runComparisons,

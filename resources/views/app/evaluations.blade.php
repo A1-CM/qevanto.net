@@ -117,6 +117,16 @@
             <p>N/A · no numeric evaluation scores are available yet.</p>
         @endforelse
     </section>
+    <section class="panel">
+        <h2>Criterion outcome comparison</h2>
+        <p>Recorded outcomes are grouped by case, criterion, and agent version. Not applicable is shown separately; these counts do not create an overall score.</p>
+        @forelse($criterionComparisons as $comparison)
+            <div class="table-row"><div><strong>{{ $comparison['case_name'] }} · {{ $comparison['criterion'] }}</strong><small>{{ $comparison['agent_name'] }} · {{ $comparison['version_number'] ? 'v'.$comparison['version_number'] : 'version not recorded' }}</small></div><span>{{ $comparison['result_count'] }} review(s)</span><span class="status-label">{{ $comparison['pass_count'] }} pass · {{ $comparison['fail_count'] }} fail</span></div>
+            <small style="display:block;margin:0 0 8px 10px;color:#87948c">{{ $comparison['needs_review_count'] }} needs review · {{ $comparison['not_applicable_count'] }} not applicable</small>
+        @empty
+            <p>No criterion outcomes are recorded yet.</p>
+        @endforelse
+    </section>
 </div>
 
 <div class="panel-grid" style="margin-top:14px;align-items:start">

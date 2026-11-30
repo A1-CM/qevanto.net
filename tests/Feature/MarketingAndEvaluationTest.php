@@ -138,7 +138,24 @@ class MarketingAndEvaluationTest extends TestCase
             ['criterion' => 'Accuracy', 'outcome' => 'pass'],
             ['criterion' => 'Completeness', 'outcome' => 'needs_review'],
         ], $result->criterion_results);
-        $this->get(route('workspace.evaluations'))->assertOk()->assertSee('87.5 / 100')->assertSee('Support reviewer · v1')->assertSee('Accuracy: Pass')->assertSee('Completeness: Needs review');
+
+        $secondVersion = AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 2, 'configuration' => ['review' => 'stricter']]);
+        $this->actingAs($user)->post(route('workspace.evaluation-results.store'), [
+            'evaluation_case_id' => $case->id,
+            'agent_profile_id' => $agent->id,
+            'agent_version_id' => $secondVersion->id,
+            'criterion_outcomes' => ['fail', 'pass'],
+            'outcome' => 'needs_review',
+        ])->assertSessionHas('status', 'Evaluation result recorded.');
+
+        $this->get(route('workspace.evaluations'))->assertOk()
+            ->assertSee('87.5 / 100')
+            ->assertSee('Support reviewer · v1')
+            ->assertSee('Support reviewer · v2')
+            ->assertSee('Accuracy: Pass')
+            ->assertSee('Completeness: Needs review')
+            ->assertSee('1 pass · 0 fail')
+            ->assertSee('0 pass · 1 fail');
     }
 
     public function test_criterion_reviews_do_not_calculate_an_overall_score(): void
