@@ -42,6 +42,14 @@ class MarketingAndEvaluationTest extends TestCase
             ->assertDontSee('SAMPLE WORKSPACE PREVIEW');
     }
 
+    public function test_homepage_primary_discovery_action_leads_to_the_product_page(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Explore the product')
+            ->assertSee('href="'.route('product').'"', false);
+    }
+
     public function test_contact_form_persists_a_valid_submission(): void
     {
         $response = $this->post(route('contact.store'), [

@@ -6,7 +6,7 @@
         <div><span class="eyebrow"><span class="eyebrow-dot"></span> Agent operations workspace</span>
             <h1>AI work is moving fast. <em>Make it understandable.</em></h1>
             <p class="hero-copy">Qevanto gives your team one clear place to document agents, map how work moves, record what happened, and evaluate results with evidence.</p>
-            <div class="hero-buttons"><a class="button button-dark" href="{{ route('register') }}">Create your workspace <span>→</span></a><a class="button button-light" href="{{ route('product') }}">Explore the product</a></div>
+            <div class="hero-buttons"><a class="button button-dark" href="{{ route('product') }}">Explore the product <span>→</span></a><a class="button button-light" href="{{ route('register') }}">Create your workspace</a></div>
             <p class="hero-note">Designed for human oversight. Execution records are manual or imported.</p>
         </div>
         <div class="visual-card" aria-label="Illustration of a Qevanto operations dashboard">
