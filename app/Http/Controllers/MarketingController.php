@@ -42,12 +42,12 @@ class MarketingController extends Controller
 
     public function privacy(): View
     {
-        return view('marketing.legal', ['title' => 'Privacy', 'intro' => 'Your workspace data belongs to your organization. Qevanto is designed to help teams document, review, and improve AI operations with clear controls.']);
+        return view('marketing.legal', ['title' => 'Privacy notice', 'intro' => 'This notice summarizes the account, workspace, contact, and assistant data handled by the current Qevanto early-access service.']);
     }
 
     public function terms(): View
     {
-        return view('marketing.legal', ['title' => 'Terms', 'intro' => 'These terms describe the initial Qevanto product experience. Final commercial terms will be presented before paid plans become available.']);
+        return view('marketing.legal', ['title' => 'Terms of use', 'intro' => 'These use terms describe the current early-access product. Paid checkout is not available; full commercial terms will be provided before paid subscriptions are offered.']);
     }
 
     public function cookiePreferences(): View

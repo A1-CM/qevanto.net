@@ -27,6 +27,25 @@ class MarketingAndEvaluationTest extends TestCase
         }
     }
 
+    public function test_privacy_and_terms_pages_describe_current_product_data_and_limits(): void
+    {
+        $this->get(route('privacy'))
+            ->assertOk()
+            ->assertSee('Google sign-in')
+            ->assertSee('visitor IP address')
+            ->assertSee('Groq')
+            ->assertSee('180 days')
+            ->assertSee('Optional analytics are not currently installed')
+            ->assertSee('does not provide self-service account or workspace deletion');
+
+        $this->get(route('terms'))
+            ->assertOk()
+            ->assertSee('Qevanto does not execute customer agents')
+            ->assertSee('scores and outcomes are records entered by your team')
+            ->assertSee('payment provider')
+            ->assertSee('final contractual terms require confirmation');
+    }
+
     public function test_deployment_health_check_rejects_a_php_runtime_other_than_84(): void
     {
         $expectedStatus = PHP_VERSION_ID >= 80400 && PHP_VERSION_ID < 80500 ? 200 : 503;
