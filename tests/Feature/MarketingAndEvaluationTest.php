@@ -135,6 +135,79 @@ class MarketingAndEvaluationTest extends TestCase
         $this->get(route('workspace.evaluations'))->assertOk()->assertSee('87.5 / 100')->assertSee('Support reviewer · v1');
     }
 
+    public function test_evaluator_can_add_reusable_cases_without_changing_past_evaluation_evidence(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Evaluator']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'name' => 'Answer quality', 'category' => 'Quality']);
+        $existingCase = EvaluationCase::create([
+            'evaluation_suite_id' => $suite->id,
+            'name' => 'Accurate answer',
+            'objective' => 'Check factual accuracy',
+            'criteria' => ['Accuracy'],
+        ]);
+        $run = EvaluationRun::create(['workspace_id' => $workspace->id, 'evaluation_suite_id' => $suite->id, 'name' => 'Baseline review', 'source' => 'manual']);
+        EvaluationResult::create(['evaluation_run_id' => $run->id, 'evaluation_case_id' => $existingCase->id, 'score' => 91, 'outcome' => 'pass']);
+
+        $this->actingAs($user)->post(route('workspace.evaluation-cases.store'), [
+            'evaluation_suite_id' => $suite->id,
+            'name' => 'Complete answer',
+            'objective' => 'Check the response covers the requested steps',
+            'expected_output' => 'All requested steps are addressed',
+            'criteria_text' => "Completeness\n\nClarity",
+        ])->assertSessionHas('status', 'Evaluation case added to the suite.');
+
+        $newCase = EvaluationCase::where('evaluation_suite_id', $suite->id)->where('name', 'Complete answer')->firstOrFail();
+        $this->assertSame(['Completeness', 'Clarity'], $newCase->criteria);
+        $this->assertSame(['Accuracy'], $existingCase->fresh()->criteria);
+        $this->assertDatabaseHas('evaluation_results', ['evaluation_run_id' => $run->id, 'evaluation_case_id' => $existingCase->id, 'score' => 91]);
+        $this->assertDatabaseHas('audit_logs', ['workspace_id' => $workspace->id, 'action' => 'evaluation_case.created', 'subject_id' => $newCase->id]);
+
+        $this->get(route('workspace.evaluations'))
+            ->assertOk()
+            ->assertSee('Add a case to a suite')
+            ->assertSee('Complete answer')
+            ->assertSee('Completeness · Clarity');
+    }
+
+    public function test_evaluation_case_creation_is_workspace_scoped_and_hidden_from_viewers(): void
+    {
+        $workspace = Workspace::factory()->create();
+        $otherWorkspace = Workspace::factory()->create();
+        $viewer = User::factory()->create();
+        $workspace->members()->attach($viewer, ['role' => 'Viewer']);
+        $viewer->update(['current_workspace_id' => $workspace->id]);
+        $privateSuite = EvaluationSuite::create(['workspace_id' => $otherWorkspace->id, 'name' => 'Private suite', 'category' => 'Quality']);
+
+        $this->actingAs($viewer)->get(route('workspace.evaluations'))
+            ->assertOk()
+            ->assertDontSee('Create a suite and first case')
+            ->assertDontSee('Add a case to a suite')
+            ->assertDontSee('Save evaluation result');
+
+        $this->actingAs($viewer)->post(route('workspace.evaluation-cases.store'), [
+            'evaluation_suite_id' => $privateSuite->id,
+            'name' => 'Private case',
+            'objective' => 'Must not be written',
+            'criteria_text' => 'Accuracy',
+        ])->assertForbidden();
+
+        $evaluator = User::factory()->create();
+        $workspace->members()->attach($evaluator, ['role' => 'Evaluator']);
+        $evaluator->update(['current_workspace_id' => $workspace->id]);
+
+        $this->actingAs($evaluator)->from(route('workspace.evaluations'))->post(route('workspace.evaluation-cases.store'), [
+            'evaluation_suite_id' => $privateSuite->id,
+            'name' => 'Private case',
+            'objective' => 'Must not be written',
+            'criteria_text' => 'Accuracy',
+        ])->assertSessionHasErrors('evaluation_suite_id');
+
+        $this->assertDatabaseMissing('evaluation_cases', ['name' => 'Private case']);
+    }
+
     public function test_evaluator_cannot_record_another_workspaces_case(): void
     {
         $user = User::factory()->create();

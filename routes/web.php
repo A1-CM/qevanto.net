@@ -79,6 +79,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/executions', 'storeExecution')->middleware('throttle:30,1')->name('executions.store');
             Route::get('/evaluations', 'evaluations')->name('evaluations');
             Route::post('/evaluations', 'storeEvaluation')->middleware('throttle:30,1')->name('evaluations.store');
+            Route::post('/evaluation-cases', 'storeEvaluationCase')->middleware('throttle:30,1')->name('evaluation-cases.store');
             Route::post('/evaluation-results', 'storeEvaluationResult')->middleware('throttle:30,1')->name('evaluation-results.store');
             Route::get('/issues', 'issues')->name('issues');
             Route::post('/issues', 'storeIssue')->middleware('throttle:30,1')->name('issues.store');

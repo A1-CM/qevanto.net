@@ -22,6 +22,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -369,8 +370,13 @@ class WorkspaceRecordsController extends Controller
     public function evaluations(Request $request): View
     {
         $workspace = $this->workspace($request->user());
+        $role = $workspace->members()->whereKey($request->user()->id)->firstOrFail()->pivot->role;
 
         $suites = EvaluationSuite::where('workspace_id', $workspace->id)->with('cases')->withCount('cases')->latest()->paginate(15);
+        $evaluationCatalog = EvaluationSuite::where('workspace_id', $workspace->id)
+            ->with('cases')
+            ->orderBy('name')
+            ->get();
         $results = EvaluationResult::whereHas('run', fn ($query) => $query->where('workspace_id', $workspace->id))
             ->with(['evaluationCase', 'agent', 'agentVersion', 'run'])
             ->latest()
@@ -431,7 +437,9 @@ class WorkspaceRecordsController extends Controller
 
         return view('app.evaluations', [
             'workspace' => $workspace,
+            'canManageEvaluations' => in_array($role, ['Owner', 'Admin', 'Evaluator'], true),
             'suites' => $suites,
+            'evaluationCatalog' => $evaluationCatalog,
             'results' => $results,
             'comparisons' => $comparisons,
             'workflowComparisons' => $workflowComparisons,
@@ -480,6 +488,50 @@ class WorkspaceRecordsController extends Controller
         });
 
         return back()->with('status', 'Evaluation suite and first case saved.');
+    }
+
+    public function storeEvaluationCase(Request $request): RedirectResponse
+    {
+        $workspace = $this->workspace($request->user());
+        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'Evaluator']);
+        $data = $request->validate([
+            'evaluation_suite_id' => ['required', 'integer', Rule::exists('evaluation_suites', 'id')->where('workspace_id', $workspace->id)],
+            'name' => ['required', 'string', 'max:120'],
+            'objective' => ['required', 'string', 'max:3000'],
+            'expected_output' => ['nullable', 'string', 'max:3000'],
+            'criteria_text' => ['required', 'string', 'max:2700'],
+        ]);
+        $criteria = array_values(array_filter(array_map(
+            'trim',
+            preg_split('/\R/u', $data['criteria_text']) ?: [],
+        ), static fn (string $criterion): bool => $criterion !== ''));
+        Validator::make(['criteria' => $criteria], [
+            'criteria' => ['required', 'array', 'min:1', 'max:15'],
+            'criteria.*' => ['required', 'string', 'max:180'],
+        ])->validate();
+        $suite = EvaluationSuite::whereKey($data['evaluation_suite_id'])
+            ->where('workspace_id', $workspace->id)
+            ->firstOrFail();
+        DB::transaction(function () use ($data, $criteria, $suite, $request, $workspace): void {
+            $case = EvaluationCase::create([
+                'evaluation_suite_id' => $suite->id,
+                'name' => $data['name'],
+                'objective' => $data['objective'],
+                'expected_output' => $data['expected_output'] ?? null,
+                'criteria' => $criteria,
+                'category' => $suite->category,
+            ]);
+            AuditLog::create([
+                'workspace_id' => $workspace->id,
+                'user_id' => $request->user()->id,
+                'action' => 'evaluation_case.created',
+                'subject_type' => EvaluationCase::class,
+                'subject_id' => $case->id,
+                'details' => ['suite' => $suite->name, 'criterion_count' => count($criteria)],
+            ]);
+        });
+
+        return back()->with('status', 'Evaluation case added to the suite.');
     }
 
     public function storeEvaluationResult(Request $request): RedirectResponse
