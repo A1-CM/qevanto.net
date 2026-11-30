@@ -91,7 +91,7 @@ class WorkspaceRecordsController extends Controller
                 'configuration' => isset($data['configuration']) ? json_decode($data['configuration'], true, flags: JSON_THROW_ON_ERROR) : [],
                 'change_summary' => $data['change_summary'] ?? 'Initial profile',
             ]);
-            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'agent.created', 'subject_type' => AgentProfile::class, 'subject_id' => $agent->id]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'agent.created', 'subject_type' => AgentProfile::class, 'subject_id' => $agent->id, 'details' => ['version' => 1, 'change_summary' => $data['change_summary'] ?? 'Initial profile']]);
         });
 
         return back()->with('status', 'Agent profile and initial version saved.');
@@ -132,7 +132,7 @@ class WorkspaceRecordsController extends Controller
                 'configuration' => isset($data['configuration']) ? json_decode($data['configuration'], true, flags: JSON_THROW_ON_ERROR) : [],
                 'change_summary' => $data['change_summary'],
             ]);
-            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'agent.version_created', 'subject_type' => AgentProfile::class, 'subject_id' => $agent->id, 'details' => ['version' => $versionNumber]]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'agent.version_created', 'subject_type' => AgentProfile::class, 'subject_id' => $agent->id, 'details' => ['version' => $versionNumber, 'change_summary' => $data['change_summary']]]);
         });
 
         return back()->with('status', 'Agent profile updated and a new version recorded.');
@@ -216,7 +216,7 @@ class WorkspaceRecordsController extends Controller
                     ]);
                 }
             }
-            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'workflow.created', 'subject_type' => WorkflowDefinition::class, 'subject_id' => $workflow->id]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'workflow.created', 'subject_type' => WorkflowDefinition::class, 'subject_id' => $workflow->id, 'details' => ['version' => 1, 'status' => $workflow->status]]);
         });
 
         return back()->with('status', 'Workflow and first version saved.');
@@ -282,7 +282,7 @@ class WorkspaceRecordsController extends Controller
                     ]);
                 }
             }
-            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'workflow.version_created', 'subject_type' => WorkflowDefinition::class, 'subject_id' => $workflow->id, 'details' => ['version' => $versionNumber]]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'workflow.version_created', 'subject_type' => WorkflowDefinition::class, 'subject_id' => $workflow->id, 'details' => ['version' => $versionNumber, 'change_summary' => $data['change_summary'], 'status' => $workflow->status]]);
         });
 
         return back()->with('status', 'Workflow updated and a new version recorded.');
@@ -360,7 +360,7 @@ class WorkspaceRecordsController extends Controller
                     'resource_usage' => isset($task['resource_usage']) ? json_decode($task['resource_usage'], true, flags: JSON_THROW_ON_ERROR) : null,
                 ]);
             }
-            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'execution.recorded', 'subject_type' => ExecutionRecord::class, 'subject_id' => $record->id, 'details' => ['source' => $record->source, 'status' => $record->status]]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'execution.recorded', 'subject_type' => ExecutionRecord::class, 'subject_id' => $record->id, 'details' => ['source' => $record->source, 'status' => $record->status, 'task_count' => count($data['tasks'] ?? [])]]);
         });
 
         return back()->with('status', 'Execution evidence recorded.');
@@ -476,7 +476,7 @@ class WorkspaceRecordsController extends Controller
                 'criteria' => $data['criteria'],
                 'category' => $data['category'],
             ]);
-            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'evaluation_suite.created', 'subject_type' => EvaluationSuite::class, 'subject_id' => $suite->id]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'evaluation_suite.created', 'subject_type' => EvaluationSuite::class, 'subject_id' => $suite->id, 'details' => ['case_name' => $data['case_name'], 'category' => $suite->category]]);
         });
 
         return back()->with('status', 'Evaluation suite and first case saved.');
@@ -527,7 +527,7 @@ class WorkspaceRecordsController extends Controller
                 'outcome' => $data['outcome'],
                 'notes' => $data['notes'] ?? null,
             ]);
-            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'evaluation.recorded', 'subject_type' => EvaluationRun::class, 'subject_id' => $run->id]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'evaluation.recorded', 'subject_type' => EvaluationRun::class, 'subject_id' => $run->id, 'details' => ['outcome' => $data['outcome'], 'score' => $data['score'] ?? null, 'evaluation_case' => $evaluationCase->name]]);
         });
 
         return back()->with('status', 'Evaluation result recorded.');
@@ -573,7 +573,7 @@ class WorkspaceRecordsController extends Controller
             'severity' => $data['severity'],
             'status' => 'open',
         ]);
-        AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'issue.created', 'subject_type' => Issue::class, 'subject_id' => $issue->id]);
+        AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'issue.created', 'subject_type' => Issue::class, 'subject_id' => $issue->id, 'details' => ['severity' => $issue->severity, 'status' => $issue->status]]);
 
         return back()->with('status', 'Issue and follow-up record created.');
     }
@@ -588,8 +588,22 @@ class WorkspaceRecordsController extends Controller
             'follow_up' => ['nullable', 'string', 'max:3000'],
             'assigned_to' => ['nullable', 'integer', Rule::exists('workspace_members', 'user_id')->where('workspace_id', $workspace->id)],
         ]);
+        $previousStatus = $issue->status;
+        $previousAssigneeId = $issue->assigned_to;
         $issue->update($data);
-        AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'issue.updated', 'subject_type' => Issue::class, 'subject_id' => $issue->id]);
+        AuditLog::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $request->user()->id,
+            'action' => 'issue.updated',
+            'subject_type' => Issue::class,
+            'subject_id' => $issue->id,
+            'details' => [
+                'status_before' => $previousStatus,
+                'status_after' => $issue->status,
+                'assignee_changed' => $previousAssigneeId !== $issue->assigned_to,
+                'follow_up_changed' => array_key_exists('follow_up', $data),
+            ],
+        ]);
 
         return back()->with('status', 'Issue follow-up updated.');
     }

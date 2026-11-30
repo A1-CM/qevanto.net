@@ -10,6 +10,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\SiteAdminController;
+use App\Http\Controllers\WorkspaceActivityController;
 use App\Http\Controllers\WorkspaceRecordsController;
 use App\Http\Controllers\WorkspaceSettingsController;
 use App\Http\Controllers\WorkspaceTeamController;
@@ -66,6 +67,7 @@ Route::middleware('auth')->group(function (): void {
     })->middleware('throttle:6,1')->name('verification.send');
     Route::middleware('verified')->group(function (): void {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        Route::get('/workspace/activity', WorkspaceActivityController::class)->name('workspace.activity');
         Route::prefix('workspace')->name('workspace.')->controller(WorkspaceRecordsController::class)->group(function (): void {
             Route::get('/agents', 'agents')->name('agents');
             Route::post('/agents', 'storeAgent')->middleware('throttle:30,1')->name('agents.store');
