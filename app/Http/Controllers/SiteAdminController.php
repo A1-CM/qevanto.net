@@ -7,6 +7,7 @@ use App\Models\ContactSubmission;
 use App\Models\Testimonial;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -33,14 +34,18 @@ class SiteAdminController extends Controller
             'excerpt' => ['required', 'string', 'max:500'],
             'body' => ['required', 'string', 'max:50000'],
             'category' => ['required', 'string', 'max:80'],
+            'tags' => ['nullable', 'string', 'max:500'],
+            'cover_image_url' => ['nullable', 'url', 'starts_with:https://', 'max:2048'],
             'meta_title' => ['nullable', 'string', 'max:180'],
             'meta_description' => ['nullable', 'string', 'max:320'],
             'status' => ['required', Rule::in(['draft', 'published'])],
+            'published_at' => ['nullable', 'date'],
         ]);
+        $data['tags'] = $this->parseTags($data['tags'] ?? null);
         BlogPost::create([
             ...$data,
             'author_id' => $request->user()->id,
-            'published_at' => $data['status'] === 'published' ? now() : null,
+            'published_at' => $data['status'] === 'published' ? ($data['published_at'] ?? now()) : null,
         ]);
 
         return back()->with('status', 'Blog post saved.');
@@ -50,14 +55,25 @@ class SiteAdminController extends Controller
     {
         $this->authorizeSiteAdmin($request);
         $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'slug' => ['required', 'alpha_dash', 'max:180', Rule::unique('blog_posts', 'slug')->ignore($post)],
+            'excerpt' => ['required', 'string', 'max:500'],
+            'body' => ['required', 'string', 'max:50000'],
+            'category' => ['required', 'string', 'max:80'],
+            'tags' => ['nullable', 'string', 'max:500'],
+            'cover_image_url' => ['nullable', 'url', 'starts_with:https://', 'max:2048'],
+            'meta_title' => ['nullable', 'string', 'max:180'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'status' => ['required', Rule::in(['draft', 'published'])],
+            'published_at' => ['nullable', 'date'],
         ]);
+        $data['tags'] = $this->parseTags($data['tags'] ?? null);
         $post->update([
-            'status' => $data['status'],
-            'published_at' => $data['status'] === 'published' ? ($post->published_at ?? now()) : null,
+            ...$data,
+            'published_at' => $data['status'] === 'published' ? ($data['published_at'] ?? $post->published_at ?? now()) : null,
         ]);
 
-        return back()->with('status', 'Blog status updated.');
+        return back()->with('status', 'Blog post saved.');
     }
 
     public function storeTestimonial(Request $request): RedirectResponse
@@ -115,5 +131,19 @@ class SiteAdminController extends Controller
     private function authorizeSiteAdmin(Request $request): void
     {
         abort_unless($request->user()?->isSiteAdmin(), 403);
+    }
+
+    /** @return array<int, string> */
+    private function parseTags(?string $tags): array
+    {
+        $normalized = array_values(array_unique(array_filter(array_map(
+            static fn (string $tag): string => trim($tag),
+            explode(',', (string) $tags),
+        ))));
+
+        return Validator::make(['tags' => $normalized], [
+            'tags' => ['array', 'max:12'],
+            'tags.*' => ['string', 'max:40'],
+        ])->validate()['tags'];
     }
 }

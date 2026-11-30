@@ -35,7 +35,7 @@ class MarketingController extends Controller
 
     public function article(string $slug): View
     {
-        $post = BlogPost::query()->where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())->where('slug', $slug)->firstOrFail();
+        $post = BlogPost::query()->with('author:id,name')->where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())->where('slug', $slug)->firstOrFail();
 
         return view('marketing.article', compact('post'));
     }

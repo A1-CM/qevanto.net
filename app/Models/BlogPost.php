@@ -12,11 +12,11 @@ class BlogPost extends Model
     /** @use HasFactory<BlogPostFactory> */
     use HasFactory;
 
-    protected $fillable = ['author_id', 'title', 'slug', 'excerpt', 'body', 'category', 'status', 'meta_title', 'meta_description', 'published_at'];
+    protected $fillable = ['author_id', 'title', 'slug', 'excerpt', 'body', 'category', 'tags', 'cover_image_url', 'status', 'meta_title', 'meta_description', 'published_at'];
 
     protected function casts(): array
     {
-        return ['published_at' => 'datetime'];
+        return ['published_at' => 'datetime', 'tags' => 'array'];
     }
 
     public function author(): BelongsTo

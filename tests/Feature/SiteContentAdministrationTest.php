@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BlogPost;
 use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,14 +46,60 @@ class SiteContentAdministrationTest extends TestCase
             'excerpt' => 'A short product note about evaluations.',
             'body' => 'Begin with one objective. Record the outcome and explain what the available evidence supports.',
             'category' => 'Practice',
+            'tags' => 'AgentOps, Evaluation, AgentOps',
+            'cover_image_url' => 'https://qevanto.net/images/evaluation.jpg',
+            'meta_title' => 'Evaluation records for teams',
+            'meta_description' => 'A practical note about clear evaluation evidence.',
             'status' => 'published',
         ]);
 
         $response->assertSessionHas('status', 'Blog post saved.');
+        $this->assertDatabaseHas('blog_posts', ['slug' => 'keeping-evaluation-evidence-clear']);
         $this->get(route('blog.show', 'keeping-evaluation-evidence-clear'))
             ->assertOk()
             ->assertSee('Keeping evaluation evidence clear')
-            ->assertSee('what the available evidence supports');
+            ->assertSee('what the available evidence supports')
+            ->assertSee('AgentOps')
+            ->assertSee('Evaluation records for teams')
+            ->assertSee('https://qevanto.net/images/evaluation.jpg', false);
+    }
+
+    public function test_site_admin_can_edit_blog_content_and_unpublish_it(): void
+    {
+        config()->set('qevanto.admin_emails', ['admin@example.test']);
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+        $post = BlogPost::factory()->create([
+            'title' => 'Initial article',
+            'slug' => 'initial-article',
+            'excerpt' => 'Initial summary',
+            'body' => 'Initial article body.',
+            'category' => 'Practice',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($admin)->patch(route('admin.content.posts.status', $post), [
+            'title' => 'Updated article',
+            'slug' => 'updated-article',
+            'excerpt' => 'Updated summary',
+            'body' => 'Updated body with more useful detail.',
+            'category' => 'Product',
+            'tags' => 'Governance, Evaluation',
+            'cover_image_url' => 'https://qevanto.net/images/governance.jpg',
+            'meta_title' => 'Updated SEO title',
+            'meta_description' => 'Updated SEO summary for search results.',
+            'status' => 'draft',
+        ])->assertSessionHas('status', 'Blog post saved.');
+
+        $this->assertDatabaseHas('blog_posts', [
+            'id' => $post->id,
+            'title' => 'Updated article',
+            'slug' => 'updated-article',
+            'status' => 'draft',
+            'published_at' => null,
+        ]);
+        $this->assertSame(['Governance', 'Evaluation'], $post->fresh()->tags);
+        $this->get(route('blog.show', 'updated-article'))->assertNotFound();
     }
 
     public function test_public_home_only_shows_approved_and_published_testimonials(): void
