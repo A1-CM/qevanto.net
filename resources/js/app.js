@@ -1,5 +1,6 @@
 const consentKey = 'qevanto-cookie-choice';
 const banner = document.querySelector('#consent-banner');
+const optionalAnalytics = document.querySelector('#optional-analytics');
 const getCookieChoice = () => {
     try {
         return window.localStorage.getItem(consentKey);
@@ -15,29 +16,80 @@ const saveCookieChoice = (choice) => {
     }
 };
 
-if (banner && !getCookieChoice()) {
-    banner.classList.add('show');
+const openConsent = () => {
+    if (!banner) {
+        return;
+    }
+
+    banner.hidden = false;
+    document.body.classList.add('consent-open');
+    banner.querySelector('[data-consent="essential"]')?.focus();
+};
+
+const closeConsent = () => {
+    if (!banner) {
+        return;
+    }
+
+    banner.hidden = true;
+    document.body.classList.remove('consent-open');
+};
+
+const updateCookieStatus = (choice) => {
+    const status = document.querySelector('[data-cookie-status]');
+    if (status) {
+        status.textContent = choice === 'all'
+            ? 'Optional analytics are allowed for this browser. No analytics provider is currently installed.'
+            : 'Only essential storage is allowed for this browser.';
+    }
+};
+
+const existingCookieChoice = getCookieChoice();
+if (optionalAnalytics) {
+    optionalAnalytics.checked = existingCookieChoice === 'all';
 }
+if (banner && !existingCookieChoice) {
+    openConsent();
+}
+
+banner?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        saveCookieChoice('essential');
+        closeConsent();
+        return;
+    }
+
+    if (event.key !== 'Tab') {
+        return;
+    }
+
+    const focusableElements = [...banner.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled)')];
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements.at(-1);
+
+    if (event.shiftKey && document.activeElement === firstElement) {
+        event.preventDefault();
+        lastElement?.focus();
+    } else if (!event.shiftKey && document.activeElement === lastElement) {
+        event.preventDefault();
+        firstElement?.focus();
+    }
+});
 
 document.querySelectorAll('[data-consent]').forEach((button) => {
     button.addEventListener('click', () => {
-        saveCookieChoice(button.dataset.consent);
-        banner?.classList.remove('show');
-        const status = document.querySelector('[data-cookie-status]');
-        if (status) {
-            status.textContent = button.dataset.consent === 'all'
-                ? 'Optional analytics are allowed for this browser. No analytics provider is currently installed.'
-                : 'Only essential storage is allowed for this browser.';
-        }
+        const choice = button.dataset.consent === 'save'
+            ? (optionalAnalytics?.checked ? 'all' : 'essential')
+            : button.dataset.consent;
+
+        saveCookieChoice(choice);
+        updateCookieStatus(choice);
+        closeConsent();
     });
 });
 
-const cookieStatus = document.querySelector('[data-cookie-status]');
-const savedCookieChoice = getCookieChoice();
-if (cookieStatus && savedCookieChoice) {
-    cookieStatus.textContent = savedCookieChoice === 'all'
-        ? 'Optional analytics are allowed for this browser. No analytics provider is currently installed.'
-        : 'Only essential storage is allowed for this browser.';
+if (existingCookieChoice) {
+    updateCookieStatus(existingCookieChoice);
 }
 
 document.querySelectorAll('[data-billing-period]').forEach((button) => {

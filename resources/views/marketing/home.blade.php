@@ -9,16 +9,10 @@
             <div class="hero-buttons"><a class="button button-dark" href="{{ route('product') }}">Explore the product <span>→</span></a><a class="button button-light" href="{{ route('contact') }}">Talk to our team</a></div>
             <p class="hero-note">Designed for human oversight. Execution records are manual or imported.</p>
         </div>
-        <div class="visual-card" aria-label="Illustration of a Qevanto operations dashboard">
-            <div class="visual-top"><span>SAMPLE WORKSPACE PREVIEW</span><span class="live-pill">● Illustrative interface</span></div>
-            <div class="dashboard-preview"><div class="preview-heading"><div><strong>Good morning, team</strong><small>Your AI operations, in context</small></div><span class="preview-tag">Last 30 days</span></div>
-                <div class="preview-stats"><div class="preview-stat"><small>Agent profiles</small><strong>08</strong></div><div class="preview-stat"><small>Workflows</small><strong>12</strong></div><div class="preview-stat"><small>Recorded runs</small><strong>146</strong></div></div>
-                <div class="run-row"><div class="run-name"><span class="run-icon">⌘</span>Support triage</div><span>Evaluation review</span><span class="run-status">Recorded</span></div>
-                <div class="run-row"><div class="run-name"><span class="run-icon">↗</span>Research brief</div><span>Version 2.1</span><span class="run-status">Reviewed</span></div>
-                <div class="run-row"><div class="run-name"><span class="run-icon">◎</span>Invoice check</div><span>Manual import</span><span class="run-status">Recorded</span></div>
-            </div>
-            <p style="font-size:9px;color:#706773;margin:10px 4px 0">Example interface only. Counts and records shown are illustrative.</p>
-        </div>
+        <figure class="hero-image">
+            <img src="{{ asset('images/qevanto-site-image.webp') }}" alt="A tactile map of configuration, workflow records, and review evidence connected together">
+            <figcaption><span>Configure</span><span aria-hidden="true">→</span><span>Record</span><span aria-hidden="true">→</span><span>Review</span></figcaption>
+        </figure>
     </div>
 </section>
 <section class="section section-soft"><div class="section-inner">
@@ -29,6 +23,10 @@
         <article class="feature-card"><div class="feature-icon">◉</div><h3>Make outcomes reviewable</h3><p>Record runs and evaluations with their source, outcomes, notes, and follow-up—without hiding missing data.</p></article>
     </div>
 </div></section>
+<section class="section section-dark"><div class="section-inner split">
+    <div><span class="eyebrow" style="color:#45c9bd">A clearer operating record</span><h2>Bring the context around your AI work into one reviewable place.</h2><p>Agent profiles, workflow definitions, execution notes, and evaluation results often live in separate tools. Qevanto gives teams a shared place to connect those records so they can see what was intended, what someone reported, and which questions still need an owner.</p><p>The workspace sits beside the systems that run your agents. Your team keeps control of deployment, execution, and evaluation while Qevanto makes the surrounding history easier to follow.</p></div>
+    <div class="feature-card section-dark-card"><span class="eyebrow">The record stays human-readable</span><h3>Source, owner, version, and evidence stay in view.</h3><ul class="list-check"><li>See who recorded a change and why</li><li>Keep manual and imported evidence distinct</li><li>Leave unknown values visibly unknown</li><li>Link follow-up to the record that raised it</li></ul></div>
+</div></section>
 <section class="section"><div class="section-inner">
     <div class="section-heading"><span class="eyebrow">Made for the people around the system</span><h2>One operating picture, shaped for each role.</h2><p>Qevanto gives engineering, workflow, and evaluation teams a shared record while preserving the responsibilities each group owns.</p></div>
     <div class="card-grid">
@@ -38,11 +36,27 @@
     </div>
     <p style="text-align:center;margin:24px 0 0"><a class="button button-light" href="{{ route('use-cases') }}">Explore use cases by role →</a></p>
 </div></section>
+<section class="section section-soft"><div class="section-inner">
+    <div class="section-heading center"><span class="eyebrow">More than a list of agents</span><h2>Context becomes useful when the pieces connect.</h2><p>Qevanto is designed around the questions teams ask during a review, not around a single dashboard metric.</p></div>
+    <div class="card-grid">
+        <article class="feature-card"><div class="feature-icon">01</div><h3>Follow a change</h3><p>Read the version note, see who recorded it, and connect that configuration to the workflow definitions that reference the agent.</p></article>
+        <article class="feature-card"><div class="feature-icon">02</div><h3>Understand a result</h3><p>Keep the source, date, workflow version, evaluation case, and reviewer notes close to the outcome being discussed.</p></article>
+        <article class="feature-card"><div class="feature-icon">03</div><h3>Keep a useful next step</h3><p>Turn a failure or review question into an issue with a status and follow-up owner, without letting a score change system configuration.</p></article>
+    </div>
+</div></section>
 <section class="section"><div class="section-inner split">
     <div><span class="eyebrow">A practical operating loop</span><h2>Every useful improvement starts with a traceable record.</h2><p>Qevanto helps teams agree on what was configured, what should happen, what did happen, and what the evidence says.</p><ul class="list-check"><li>Keep agent and workflow versions in view</li><li>Record execution evidence manually or by import</li><li>Compare evaluation results across versions</li><li>Capture issues, ownership, and next steps</li></ul><a class="button button-dark" href="{{ route('product') }}">See how it fits together →</a></div>
     <div class="process-list"><div class="process-row"><b class="process-number">01</b><div><strong>Configure</strong><span>Document the agent and its version</span></div></div><div class="process-row"><b class="process-number">02</b><div><strong>Define</strong><span>Map the workflow and its dependencies</span></div></div><div class="process-row"><b class="process-number">03</b><div><strong>Record</strong><span>Capture a run or import its evidence</span></div></div><div class="process-row"><b class="process-number">04</b><div><strong>Evaluate</strong><span>Review outcomes against clear criteria</span></div></div></div>
 </div></section>
 @if($testimonials->isNotEmpty())<section class="section section-soft"><div class="section-inner"><div class="section-heading"><span class="eyebrow">From the community</span><h2>Teams building with more clarity.</h2></div><div class="quote-grid">@foreach($testimonials as $testimonial)<article class="quote-card"><blockquote>“{{ $testimonial->quote }}”</blockquote><p><strong>{{ $testimonial->name }}</strong>@if($testimonial->role), {{ $testimonial->role }}@endif @if($testimonial->company), {{ $testimonial->company }}@endif</p></article>@endforeach</div></div></section>@endif
-<section class="section section-soft"><div class="section-inner split"><div><span class="eyebrow">Technology context</span><h2>Built for the AgentOps landscape, with honest boundaries.</h2><p>Qevanto helps teams keep their operating records organized alongside the wider AI ecosystem. NVIDIA technologies appear on the product page as technical positioning only; Qevanto does not currently integrate or run them.</p><a class="button button-light" href="{{ route('product') }}">Explore product and technology context →</a></div><div class="pill-row" style="justify-content:flex-start"><span class="pill">NeMo Agent Toolkit</span><span class="pill">Nemotron</span><span class="pill">NIM</span><span class="pill">Triton Inference Server</span><span class="pill">Dynamo</span></div></div></section>
+<section class="section section-soft"><div class="section-inner split"><div><span class="eyebrow">Technology context</span><h2>Built for the AgentOps landscape, with honest boundaries.</h2><p>Qevanto is designed to sit beside the tools that teams already use to build and run AI systems. The initial product focuses on the operating record around those systems: profiles, workflow definitions, reported execution evidence, evaluation results, and human decisions.</p><p>The product page names relevant NVIDIA SDKs and technologies as ecosystem context. Those mentions describe where Qevanto may fit conceptually; they do not signal a current SDK integration, provider connection, model deployment, or inference service.</p><a class="button button-light" href="{{ route('product') }}">See the product and NVIDIA technology context →</a></div><div class="feature-card"><span class="eyebrow">Qevanto today</span><h3>Keep systems separate. Keep decisions connected.</h3><p>Document how your team works without implying that Qevanto executes or observes a runtime it is not connected to. Review the source of every run record and the criteria behind every evaluation.</p></div></div></section>
+<section class="section"><div class="section-inner">
+    <div class="section-heading center"><span class="eyebrow">Frequently asked</span><h2>Clear answers for a new operating layer.</h2><p>Start with the boundaries of the product and the information your team can record.</p></div>
+    <div class="home-faq">
+        <details><summary>Does Qevanto run or orchestrate AI agents?</summary><p>No. Qevanto stores configurations and workflow definitions and organizes evidence that your team enters or imports. Execution remains in the systems your team already uses.</p></details>
+        <details><summary>Can we connect our existing workflow and evaluation tools?</summary><p>Provider and runtime integrations are not part of the initial release. Teams can record information manually or import supported execution evidence, while the product roadmap is reviewed separately.</p></details>
+        <details><summary>What should we explore first?</summary><p>Start with the <a href="{{ route('product') }}">product guide</a> to see how agent profiles, workflow definitions, run records, and evaluation reviews fit together.</p></details>
+    </div>
+</div></section>
 <section class="section"><div class="section-inner"><div class="cta-band"><div><h2>Bring your AI operations into focus.</h2><p>See how a shared operating record can support the work your team already does.</p></div><a class="button button-dark" href="{{ route('product') }}">Explore the product →</a></div></div></section>
 @endsection

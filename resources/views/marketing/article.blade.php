@@ -7,6 +7,6 @@
     <p class="article-meta">By {{ $post->author?->name ?? 'Qevanto' }}</p>
     @if($post->tags)<div class="pill-row">@foreach($post->tags as $tag)<span class="pill">{{ $tag }}</span>@endforeach</div>@endif
 </section>
-@if($post->cover_image_url)<div class="section-inner"><img src="{{ $post->cover_image_url }}" alt="{{ $post->title }}" loading="lazy" style="display:block;width:100%;max-height:420px;object-fit:cover;border-radius:18px"></div>@endif
-<article class="page-content article-content">{{ $post->body }}</article>
+<figure class="editorial-image"><img src="{{ $post->cover_image_url ?: asset('images/qevanto-site-image.webp') }}" alt="" loading="lazy"><figcaption>{{ $post->category }} · {{ $post->title }}</figcaption></figure>
+<article class="page-content article-content">@foreach(preg_split('/\R\s*\R/', trim($post->body)) as $paragraph)<p>{{ $paragraph }}</p>@endforeach</article>
 @endsection

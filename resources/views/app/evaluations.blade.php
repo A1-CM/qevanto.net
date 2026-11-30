@@ -45,11 +45,11 @@
                         </fieldset>
                     @endif
                 </div>
-                <p style="font-size:10px;color:#706773">Record an outcome for every criterion. The overall outcome and numeric score remain your team's decisions.</p>
+                <p style="font-size:10px;color:#687d8f">Record an outcome for every criterion. The overall outcome and numeric score remain your team's decisions.</p>
                 <div class="field"><label for="run-name">Evaluation run label (optional)</label><input id="run-name" name="run_name" maxlength="120" placeholder="Release candidate · regression pass"></div>
                 <div class="field"><label for="execution">Execution record</label><select id="execution" name="execution_record_id"><option value="">No linked run</option>@foreach($executions as $execution)<option value="{{ $execution->id }}">{{ $execution->name }}</option>@endforeach</select></div>
                 <div class="field"><label for="agent">Agent under review</label><select id="agent" name="agent_profile_id"><option value="">No specific agent</option>@foreach($agents as $agent)<option value="{{ $agent->id }}">{{ $agent->name }}</option>@endforeach</select></div>
-                <div class="field"><label for="agent-version">Agent version (optional)</label><select id="agent-version" name="agent_version_id"><option value="">Version not recorded</option>@foreach($agents as $agent)@foreach($agent->versions as $version)<option value="{{ $version->id }}">{{ $agent->name }} · v{{ $version->version_number }}</option>@endforeach @endforeach</select><small style="font-size:10px;color:#706773">Select the version that was evaluated when it is known.</small></div>
+                <div class="field"><label for="agent-version">Agent version (optional)</label><select id="agent-version" name="agent_version_id"><option value="">Version not recorded</option>@foreach($agents as $agent)@foreach($agent->versions as $version)<option value="{{ $version->id }}">{{ $agent->name }} · v{{ $version->version_number }}</option>@endforeach @endforeach</select><small style="font-size:10px;color:#687d8f">Select the version that was evaluated when it is known.</small></div>
                 <div class="field"><label for="outcome">Outcome</label><select id="outcome" name="outcome"><option value="pass">Pass</option><option value="fail">Fail</option><option value="needs_review">Needs review</option><option value="unscored">Unscored</option></select></div>
                 <div class="field"><label for="score">Score (0–100, optional)</label><input id="score" type="number" min="0" max="100" step="0.001" name="score"></div>
                 <div class="field"><label for="notes">Review notes</label><textarea id="notes" name="notes"></textarea></div>
@@ -71,7 +71,7 @@
                 <div class="field"><label for="case-objective">Objective</label><textarea id="case-objective" name="objective" required maxlength="3000"></textarea></div>
             </div>
             <div class="field"><label for="case-expected">Expected output (optional)</label><textarea id="case-expected" name="expected_output" maxlength="3000"></textarea></div>
-            <div class="field"><label for="case-criteria">Assessment criteria (one per line)</label><textarea id="case-criteria" name="criteria_text" required maxlength="2700" placeholder="Accuracy&#10;Completeness"></textarea><small style="font-size:10px;color:#706773">Add one to fifteen criteria, with no more than 180 characters per line.</small></div>
+            <div class="field"><label for="case-criteria">Assessment criteria (one per line)</label><textarea id="case-criteria" name="criteria_text" required maxlength="2700" placeholder="Accuracy&#10;Completeness"></textarea><small style="font-size:10px;color:#687d8f">Add one to fifteen criteria, with no more than 180 characters per line.</small></div>
             <button class="button button-dark">Add evaluation case →</button>
         </form>
     </section>
@@ -80,10 +80,10 @@
 <section class="panel" style="margin-top:14px">
     <h2>Evaluation suites · {{ $suites->total() }}</h2>
     @forelse($suites as $suite)
-        <article style="padding:14px 0;border-top:1px solid #eee5de">
+        <article style="padding:14px 0;border-top:1px solid #dce6ed">
             <div class="table-row" style="border:0;padding:0"><div><strong>{{ $suite->name }}</strong><small>{{ $suite->category }} · {{ $suite->cases_count }} case(s) · {{ $suite->description ?: 'No suite description' }}</small></div><span></span><span class="status-label">Defined</span></div>
             @foreach($suite->cases as $case)
-                <div style="margin:12px 0 0 16px;padding-left:12px;border-left:2px solid #e8ddd4">
+                <div style="margin:12px 0 0 16px;padding-left:12px;border-left:2px solid #dce6ed">
                     <strong style="font-size:12px">{{ $case->name }}</strong>
                     <p style="margin:5px 0;font-size:11px">{{ $case->objective ?: 'No objective recorded' }}</p>
                     @if($case->expected_output)<small>Expected: {{ $case->expected_output }}</small>@endif
@@ -122,7 +122,7 @@
         <p>Recorded outcomes are grouped by case, criterion, and agent version. Not applicable is shown separately; these counts do not create an overall score.</p>
         @forelse($criterionComparisons as $comparison)
             <div class="table-row"><div><strong>{{ $comparison['case_name'] }} · {{ $comparison['criterion'] }}</strong><small>{{ $comparison['agent_name'] }} · {{ $comparison['version_number'] ? 'v'.$comparison['version_number'] : 'version not recorded' }}</small></div><span>{{ $comparison['result_count'] }} review(s)</span><span class="status-label">{{ $comparison['pass_count'] }} pass · {{ $comparison['fail_count'] }} fail</span></div>
-            <small style="display:block;margin:0 0 8px 10px;color:#706773">{{ $comparison['needs_review_count'] }} needs review · {{ $comparison['not_applicable_count'] }} not applicable</small>
+            <small style="display:block;margin:0 0 8px 10px;color:#687d8f">{{ $comparison['needs_review_count'] }} needs review · {{ $comparison['not_applicable_count'] }} not applicable</small>
         @empty
             <p>No criterion outcomes are recorded yet.</p>
         @endforelse

@@ -19,7 +19,7 @@
                     <div class="field"><label>Stage</label><select name="tasks[0][stage]"><option value="input">Input</option><option value="process" selected>Process</option><option value="review">Review</option><option value="output">Output</option></select></div>
                     <div class="field"><label>Assigned agent</label><select name="tasks[0][agent_profile_id]"><option value="">Not assigned</option>@foreach($agents as $agent)<option value="{{ $agent->id }}">{{ $agent->name }}</option>@endforeach</select></div>
                     <div class="field"><label>Task context</label><textarea name="tasks[0][description]"></textarea></div>
-                    <div class="field"><label>Depends on earlier task(s)</label><select name="tasks[0][depends_on][]" multiple data-task-dependencies></select><small style="font-size:10px;color:#706773">Select the earlier tasks this task depends on.</small></div>
+                    <div class="field"><label>Depends on earlier task(s)</label><select name="tasks[0][depends_on][]" multiple data-task-dependencies></select><small style="font-size:10px;color:#687d8f">Select the earlier tasks this task depends on.</small></div>
                     <div class="field"><label>Continue when dependency is</label><select name="tasks[0][dependency_condition]"><option value="completed">Completed</option><option value="failed">Failed</option><option value="any">Any recorded outcome</option></select></div>
                     <div class="field"><label>Completion condition</label><input name="tasks[0][completion_condition]" placeholder="What must be true for this task to count as complete?"></div>
                     <button type="button" data-remove-task class="button button-light button-sm" style="display:none">Remove task</button>
@@ -35,11 +35,11 @@
         <h2>Your workflows · {{ $workflows->total() }}</h2>
         @forelse($workflows as $workflow)
             @php($currentVersion = $workflow->versions->first())
-            <article style="padding:15px 0;border-top:1px solid #eee5de">
+            <article style="padding:15px 0;border-top:1px solid #dce6ed">
                 <div class="table-row" style="border:0;padding:0"><div><strong>{{ $workflow->name }}</strong><small>{{ $workflow->description ?: 'Workflow description not added' }} · Owner: {{ $workflow->creator?->name ?? 'Unknown' }}</small></div><span class="table-secondary">v{{ $currentVersion?->version_number ?? '1' }}</span><span class="status-label">{{ ucfirst($workflow->status) }}</span></div>
                 @if($canManageWorkflows)
                 <details style="margin-top:12px">
-                    <summary style="font-size:10px;color:#b53c29;cursor:pointer">Edit workflow and record a new version</summary>
+                    <summary style="font-size:10px;color:#117d79;cursor:pointer">Edit workflow and record a new version</summary>
                     <form method="post" action="{{ route('workspace.workflows.update', $workflow) }}" style="padding-top:10px">
                         @csrf @method('PATCH')
                         <div class="field"><label>Workflow name</label><input name="name" value="{{ $workflow->name }}" required></div>

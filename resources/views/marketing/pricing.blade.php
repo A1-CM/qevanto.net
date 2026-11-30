@@ -1,6 +1,7 @@
 @extends('layouts.marketing', ['title' => 'Pricing — Qevanto'])
 @section('content')
 <section class="page-hero"><span class="eyebrow">Pricing & access</span><h1>Start with the right workspace.</h1><p>Qevanto is opening with a workspace-first product. We're finalizing plan limits and billing details, so we won't publish made-up prices or send you to an inactive checkout.</p></section>
+<figure class="page-image"><img src="{{ asset('images/qevanto-site-image.webp') }}" alt="A shared visual placeholder for the Qevanto workspace" loading="lazy"></figure>
 <section class="section section-soft"><div class="section-inner">
 <div class="billing-toggle" role="group" aria-label="Billing interval">
     <button type="button" data-billing-period="monthly" aria-pressed="true">Monthly</button>

@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <title>{{ $title ?? 'Workspace — Qevanto' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -37,7 +37,7 @@
                 <div style="color:#a7a8c2;margin-top:4px">{{ auth()->user()->currentWorkspace?->name }}</div>
                 <form method="post" action="{{ route('logout') }}" style="margin-top:14px">
                     @csrf
-                    <button style="background:none;border:0;color:#e3d8d0;padding:0;font:inherit;cursor:pointer">Sign out</button>
+                    <button style="background:none;border:0;color:#c9d7df;padding:0;font:inherit;cursor:pointer">Sign out</button>
                 </form>
             </div>
         </aside>
@@ -71,11 +71,15 @@
                     @endif
                 </nav>
             </div>
+            <figure class="workspace-image-placeholder" aria-hidden="true">
+                <img src="{{ asset('images/qevanto-site-image.webp') }}" alt="" loading="lazy">
+            </figure>
             <main class="app-main-content">
                 @if(session('status'))<div class="alert">{{ session('status') }}</div>@endif
                 @yield('app-content')
             </main>
         </div>
     </div>
+    <x-site-cookie-consent />
 </body>
 </html>

@@ -10,6 +10,8 @@
     <p class="hero-note">Qevanto organizes records and evidence. It does not execute agents or connect to model providers.</p>
 </section>
 
+<figure class="editorial-image"><img src="{{ asset('images/qevanto-site-image.webp') }}" alt="Connected workflow records and review evidence represented as a tactile workspace" loading="lazy"><figcaption>Configuration, workflow records, and evaluation evidence stay connected for human review.</figcaption></figure>
+
 <section class="section section-soft">
     <div class="section-inner">
         <div class="section-heading center"><span class="eyebrow">The operating challenge</span><h2>Important context gets lost between the agent, the workflow, and the review.</h2><p>Configurations drift. Handoffs live in scattered documents. Run outcomes are hard to compare. Qevanto gives teams a shared record for understanding what was intended and what the available evidence shows.</p></div>
@@ -51,7 +53,7 @@
 
 <section class="section section-dark">
     <div class="section-inner split">
-        <div><span class="eyebrow" style="color:#ff765c">05 · Governance and ownership</span><h2>Keep decisions connected to people and changes.</h2><p>Workspace membership, role-based access, and activity history help teams see who changed a profile, workflow, record, or evaluation and when.</p><ul class="list-check"><li>Owner, administrator, engineer, manager, evaluator, and viewer roles</li><li>Workspace-scoped records and permissions</li><li>Reviewable configuration and workflow versions</li><li>Audit history for important changes</li></ul></div>
+        <div><span class="eyebrow" style="color:#45c9bd">05 · Governance and ownership</span><h2>Keep decisions connected to people and changes.</h2><p>Workspace membership, role-based access, and activity history help teams see who changed a profile, workflow, record, or evaluation and when.</p><ul class="list-check"><li>Owner, administrator, engineer, manager, evaluator, and viewer roles</li><li>Workspace-scoped records and permissions</li><li>Reviewable configuration and workflow versions</li><li>Audit history for important changes</li></ul></div>
         <div class="card-grid" style="grid-template-columns:1fr 1fr"><article class="feature-card"><h3>Owned in a workspace</h3><p>Agent, workflow, execution, and evaluation records stay associated with their team.</p></article><article class="feature-card"><h3>Changed with context</h3><p>Version notes explain what a teammate changed and why.</p></article><article class="feature-card"><h3>Reviewed by role</h3><p>Teams can assign work to the people responsible for it.</p></article><article class="feature-card"><h3>Scores inform decisions</h3><p>Recorded results never silently rewrite configurations.</p></article></div>
     </div>
 </section>
@@ -72,7 +74,7 @@
 
 <section class="section">
     <div class="section-inner">
-        <div class="section-heading center"><span class="eyebrow">Technology context</span><h2>Part of a wider ecosystem, presented with clear boundaries.</h2><p>These NVIDIA technologies are relevant to the broader agent and inference landscape. They are presented here for technical positioning only.</p></div>
+        <div class="section-heading center"><span class="eyebrow">Technology context</span><h2>NVIDIA SDK and ecosystem context</h2><p>The following NVIDIA SDKs and technologies are relevant to the broader agent and inference landscape. They are listed as technical context only; none is currently integrated with Qevanto.</p></div>
         <div class="card-grid">
             <article class="feature-card"><h3>NVIDIA NeMo Agent Toolkit</h3><p>Relevant to profiling, evaluating, and optimizing agent systems. Not integrated with Qevanto.</p></article>
             <article class="feature-card"><h3>NVIDIA Nemotron</h3><p>A model family relevant to reasoning and agent development. Qevanto does not host or call these models.</p></article>
@@ -81,13 +83,13 @@
             <article class="feature-card"><h3>NVIDIA Dynamo</h3><p>Distributed inference serving technology for generative AI workloads. It is not part of Qevanto's current runtime.</p></article>
             <article class="feature-card"><h3>Qevanto today</h3><p>Agent and workflow records, manually entered or imported evidence, evaluations, issues, and governance history.</p></article>
         </div>
-        <p style="text-align:center;color:#66616b;font-size:11px;margin-top:20px">No NVIDIA SDK integration, model deployment, live inference, or agent orchestration is included in the current product.</p>
+        <p style="text-align:center;color:#5b6f82;font-size:11px;margin-top:20px">No NVIDIA SDK integration, model deployment, live inference, or agent orchestration is included in the current product.</p>
     </div>
 </section>
 
 <section class="section section-dark">
     <div class="section-inner split">
-        <div><span class="eyebrow" style="color:#ff765c">Current capability and future direction</span><h2>Start with trustworthy records. Extend only when the boundaries are ready.</h2><p>The initial release focuses on configuration history, workflow documentation, recorded execution information, evaluation records, and team governance.</p></div>
+        <div><span class="eyebrow" style="color:#45c9bd">Current capability and future direction</span><h2>Start with trustworthy records. Extend only when the boundaries are ready.</h2><p>The initial release focuses on configuration history, workflow documentation, recorded execution information, evaluation records, and team governance.</p></div>
         <div class="process-list"><div class="process-row"><div><strong>Available in the initial scope</strong><span>Workspace records, manual/imported evidence, and human-reviewed results</span></div></div><div class="process-row"><div><strong>Potential future work</strong><span>Provider integrations or automated evidence collection after security and product decisions</span></div></div><div class="process-row"><div><strong>Not currently claimed</strong><span>Autonomous execution, model hosting, or live NVIDIA integration</span></div></div></div>
     </div>
 </section>
