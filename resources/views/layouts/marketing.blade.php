@@ -22,7 +22,7 @@
 <footer class="site-footer">
     <div class="footer-inner">
         <div><a class="brand" href="{{ route('home') }}"><span class="brand-mark">q</span>qevanto</a><p class="footer-note">A clearer way to operate AI agents.</p></div>
-        <nav class="footer-links" aria-label="Footer navigation"><a href="{{ route('product') }}">Product</a><a href="{{ route('pricing') }}">Pricing</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('contact') }}">Contact</a><a href="{{ route('privacy') }}">Privacy</a><a href="{{ route('terms') }}">Terms</a><a href="#" data-cookie-settings>Cookie settings</a></nav>
+        <nav class="footer-links" aria-label="Footer navigation"><a href="{{ route('product') }}">Product</a><a href="{{ route('pricing') }}">Pricing</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('contact') }}">Contact</a><a href="{{ route('privacy') }}">Privacy</a><a href="{{ route('terms') }}">Terms</a><a href="{{ route('cookie-preferences') }}">Cookie preferences</a></nav>
         <span class="footer-note">© {{ now()->year }} Qevanto</span>
     </div>
 </footer>

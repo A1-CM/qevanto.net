@@ -49,4 +49,9 @@ class MarketingController extends Controller
     {
         return view('marketing.legal', ['title' => 'Terms', 'intro' => 'These terms describe the initial Qevanto product experience. Final commercial terms will be presented before paid plans become available.']);
     }
+
+    public function cookiePreferences(): View
+    {
+        return view('marketing.cookie-preferences');
+    }
 }

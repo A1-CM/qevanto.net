@@ -9,14 +9,22 @@ document.querySelectorAll('[data-consent]').forEach((button) => {
     button.addEventListener('click', () => {
         localStorage.setItem(consentKey, button.dataset.consent);
         banner?.classList.remove('show');
+        const status = document.querySelector('[data-cookie-status]');
+        if (status) {
+            status.textContent = button.dataset.consent === 'all'
+                ? 'Optional analytics are allowed for this browser. No analytics provider is currently installed.'
+                : 'Only essential storage is allowed for this browser.';
+        }
     });
 });
 
-document.querySelector('[data-cookie-settings]')?.addEventListener('click', (event) => {
-    event.preventDefault();
-    localStorage.removeItem(consentKey);
-    banner?.classList.add('show');
-});
+const cookieStatus = document.querySelector('[data-cookie-status]');
+const savedCookieChoice = localStorage.getItem(consentKey);
+if (cookieStatus && savedCookieChoice) {
+    cookieStatus.textContent = savedCookieChoice === 'all'
+        ? 'Optional analytics are allowed for this browser. No analytics provider is currently installed.'
+        : 'Only essential storage is allowed for this browser.';
+}
 
 const chatLaunch = document.querySelector('#chat-launch');
 const chatPanel = document.querySelector('#chat-panel');

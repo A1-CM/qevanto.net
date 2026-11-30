@@ -26,6 +26,7 @@ Route::controller(MarketingController::class)->group(function (): void {
     Route::get('/blog/{slug}', 'article')->name('blog.show');
     Route::get('/privacy', 'privacy')->name('privacy');
     Route::get('/terms', 'terms')->name('terms');
+    Route::get('/cookie-preferences', 'cookiePreferences')->name('cookie-preferences');
 });
 
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');

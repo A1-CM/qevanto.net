@@ -15,9 +15,20 @@ class MarketingAndEvaluationTest extends TestCase
 
     public function test_public_site_pages_render(): void
     {
-        foreach (['home', 'product', 'pricing', 'use-cases', 'blog.index', 'contact', 'privacy', 'terms'] as $routeName) {
+        foreach (['home', 'product', 'pricing', 'use-cases', 'blog.index', 'contact', 'privacy', 'terms', 'cookie-preferences'] as $routeName) {
             $this->get(route($routeName))->assertOk();
         }
+    }
+
+    public function test_cookie_preferences_explain_and_expose_both_available_choices(): void
+    {
+        $this->get(route('cookie-preferences'))
+            ->assertOk()
+            ->assertSee('Essential storage')
+            ->assertSee('Optional analytics')
+            ->assertSee('Save essential only')
+            ->assertSee('Allow optional analytics')
+            ->assertSee('Optional analytics are currently not installed.');
     }
 
     public function test_product_page_explains_the_workflow_and_nvidia_showcase_without_claiming_integrations(): void
