@@ -18,6 +18,7 @@ use App\Models\WorkflowDependency;
 use App\Models\WorkflowTask;
 use App\Models\WorkflowVersion;
 use App\Models\Workspace;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -382,6 +383,35 @@ class WorkspaceRecordsController extends Controller
             ->whereNotNull('evaluation_results.score')
             ->groupBy('agent_profiles.id', 'agent_profiles.name', 'agent_versions.id', 'agent_versions.version_number')
             ->get();
+        $workflowComparisons = EvaluationResult::query()
+            ->selectRaw('workflow_definitions.name as workflow_name, workflow_versions.version_number as version_number, AVG(evaluation_results.score) as average_score, COUNT(*) as result_count')
+            ->join('evaluation_runs', 'evaluation_runs.id', '=', 'evaluation_results.evaluation_run_id')
+            ->join('execution_records', function (JoinClause $join): void {
+                $join->on('execution_records.id', '=', 'evaluation_runs.execution_record_id')
+                    ->on('execution_records.workspace_id', '=', 'evaluation_runs.workspace_id');
+            })
+            ->join('workflow_versions', 'workflow_versions.id', '=', 'execution_records.workflow_version_id')
+            ->join('workflow_definitions', 'workflow_definitions.id', '=', 'workflow_versions.workflow_definition_id')
+            ->where('evaluation_runs.workspace_id', $workspace->id)
+            ->whereNotNull('evaluation_results.score')
+            ->groupBy('workflow_definitions.id', 'workflow_definitions.name', 'workflow_versions.id', 'workflow_versions.version_number')
+            ->orderBy('workflow_definitions.name')
+            ->orderBy('workflow_versions.version_number')
+            ->get();
+        $runComparisons = EvaluationResult::query()
+            ->selectRaw('evaluation_runs.id as evaluation_run_id, evaluation_runs.name as run_name, evaluation_runs.source as run_source, evaluation_runs.evaluated_at, execution_records.name as execution_name, workflow_definitions.name as workflow_name, workflow_versions.version_number as workflow_version_number, AVG(evaluation_results.score) as average_score, COUNT(evaluation_results.id) as result_count, COUNT(evaluation_results.score) as scored_result_count')
+            ->join('evaluation_runs', 'evaluation_runs.id', '=', 'evaluation_results.evaluation_run_id')
+            ->leftJoin('execution_records', function (JoinClause $join): void {
+                $join->on('execution_records.id', '=', 'evaluation_runs.execution_record_id')
+                    ->on('execution_records.workspace_id', '=', 'evaluation_runs.workspace_id');
+            })
+            ->leftJoin('workflow_versions', 'workflow_versions.id', '=', 'execution_records.workflow_version_id')
+            ->leftJoin('workflow_definitions', 'workflow_definitions.id', '=', 'workflow_versions.workflow_definition_id')
+            ->where('evaluation_runs.workspace_id', $workspace->id)
+            ->groupBy('evaluation_runs.id', 'evaluation_runs.name', 'evaluation_runs.source', 'evaluation_runs.evaluated_at', 'execution_records.name', 'workflow_definitions.name', 'workflow_versions.version_number')
+            ->orderByDesc('evaluation_runs.evaluated_at')
+            ->limit(10)
+            ->get();
         $scoredResults = EvaluationResult::whereNotNull('score')
             ->whereHas('run', fn ($query) => $query->where('workspace_id', $workspace->id));
         $currentPeriodStart = now()->subDays(30)->startOfDay();
@@ -402,6 +432,8 @@ class WorkspaceRecordsController extends Controller
             'suites' => $suites,
             'results' => $results,
             'comparisons' => $comparisons,
+            'workflowComparisons' => $workflowComparisons,
+            'runComparisons' => $runComparisons,
             'currentPeriodSummary' => $currentPeriodSummary,
             'previousPeriodSummary' => $previousPeriodSummary,
             'currentPeriodStart' => $currentPeriodStart,
@@ -457,6 +489,7 @@ class WorkspaceRecordsController extends Controller
             'execution_record_id' => ['nullable', 'integer', Rule::exists('execution_records', 'id')->where('workspace_id', $workspace->id)],
             'agent_profile_id' => ['nullable', 'integer', Rule::exists('agent_profiles', 'id')->where('workspace_id', $workspace->id)],
             'agent_version_id' => ['nullable', 'integer', Rule::exists('agent_versions', 'id')->whereIn('agent_profile_id', AgentProfile::where('workspace_id', $workspace->id)->select('id'))],
+            'run_name' => ['nullable', 'string', 'max:120'],
             'score' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'outcome' => ['required', Rule::in(['pass', 'fail', 'needs_review', 'unscored'])],
             'notes' => ['nullable', 'string', 'max:4000'],
@@ -478,6 +511,7 @@ class WorkspaceRecordsController extends Controller
                 'evaluation_suite_id' => $evaluationCase->evaluation_suite_id,
                 'execution_record_id' => $data['execution_record_id'] ?? null,
                 'recorded_by' => $request->user()->id,
+                'name' => $data['run_name'] ?? $evaluationCase->name,
                 'status' => 'recorded',
                 'source' => 'manual',
                 'evaluated_at' => now(),

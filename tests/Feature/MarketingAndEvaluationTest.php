@@ -8,7 +8,10 @@ use App\Models\EvaluationCase;
 use App\Models\EvaluationResult;
 use App\Models\EvaluationRun;
 use App\Models\EvaluationSuite;
+use App\Models\ExecutionRecord;
 use App\Models\User;
+use App\Models\WorkflowDefinition;
+use App\Models\WorkflowVersion;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -94,12 +97,14 @@ class MarketingAndEvaluationTest extends TestCase
             'evaluation_case_id' => $case->id,
             'agent_profile_id' => $agent->id,
             'agent_version_id' => $version->id,
+            'run_name' => 'Support regression batch',
             'outcome' => 'pass',
             'score' => 87.5,
             'notes' => 'Clear and accurate.',
         ]);
 
         $response->assertSessionHas('status', 'Evaluation result recorded.');
+        $this->assertDatabaseHas('evaluation_runs', ['name' => 'Support regression batch']);
         $this->assertDatabaseHas('evaluation_results', ['evaluation_case_id' => $case->id, 'agent_profile_id' => $agent->id, 'agent_version_id' => $version->id, 'outcome' => 'pass', 'score' => 87.5]);
         $this->get(route('workspace.evaluations'))->assertOk()->assertSee('87.5 / 100')->assertSee('Support reviewer · v1');
     }
@@ -135,16 +140,62 @@ class MarketingAndEvaluationTest extends TestCase
         $agent = AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Reliability agent']);
         $firstVersion = AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 1, 'configuration' => ['revision' => 1]]);
         $secondVersion = AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 2, 'configuration' => ['revision' => 2]]);
+        $workflow = WorkflowDefinition::create(['workspace_id' => $workspace->id, 'name' => 'Support triage', 'slug' => 'support-triage', 'status' => 'active']);
+        $firstWorkflowVersion = WorkflowVersion::create(['workflow_definition_id' => $workflow->id, 'created_by' => $user->id, 'version_number' => 1, 'change_summary' => 'Initial']);
+        $secondWorkflowVersion = WorkflowVersion::create(['workflow_definition_id' => $workflow->id, 'created_by' => $user->id, 'version_number' => 2, 'change_summary' => 'Updated handoff']);
 
-        foreach ([[$firstVersion, 70, now()->subDays(40)], [$secondVersion, 90, now()->subDays(2)]] as [$version, $score, $evaluatedAt]) {
-            $run = EvaluationRun::create(['workspace_id' => $workspace->id, 'evaluation_suite_id' => $suite->id, 'evaluated_at' => $evaluatedAt, 'source' => 'manual']);
+        foreach ([[$firstVersion, $firstWorkflowVersion, 70, now()->subDays(40), 'Baseline run'], [$secondVersion, $secondWorkflowVersion, 90, now()->subDays(2), 'Current run']] as [$version, $workflowVersion, $score, $evaluatedAt, $runName]) {
+            $execution = ExecutionRecord::factory()->create([
+                'workspace_id' => $workspace->id,
+                'workflow_version_id' => $workflowVersion->id,
+                'name' => $runName.' execution',
+            ]);
+            $run = EvaluationRun::create([
+                'workspace_id' => $workspace->id,
+                'evaluation_suite_id' => $suite->id,
+                'execution_record_id' => $execution->id,
+                'name' => $runName,
+                'evaluated_at' => $evaluatedAt,
+                'source' => 'manual',
+            ]);
             EvaluationResult::create(['evaluation_run_id' => $run->id, 'evaluation_case_id' => $case->id, 'agent_profile_id' => $agent->id, 'agent_version_id' => $version->id, 'score' => $score, 'outcome' => 'pass']);
         }
+
+        $otherWorkspace = Workspace::factory()->create();
+        $privateWorkflow = WorkflowDefinition::create(['workspace_id' => $otherWorkspace->id, 'name' => 'Private workflow', 'slug' => 'private-workflow', 'status' => 'active']);
+        $privateWorkflowVersion = WorkflowVersion::create(['workflow_definition_id' => $privateWorkflow->id, 'version_number' => 1]);
+        $privateExecution = ExecutionRecord::factory()->create([
+            'workspace_id' => $otherWorkspace->id,
+            'workflow_version_id' => $privateWorkflowVersion->id,
+            'name' => 'Private execution record',
+        ]);
+        $crossWorkspaceRun = EvaluationRun::create([
+            'workspace_id' => $workspace->id,
+            'evaluation_suite_id' => $suite->id,
+            'execution_record_id' => $privateExecution->id,
+            'name' => 'Legacy inconsistent linkage',
+            'evaluated_at' => now(),
+            'source' => 'imported',
+        ]);
+        EvaluationResult::create([
+            'evaluation_run_id' => $crossWorkspaceRun->id,
+            'evaluation_case_id' => $case->id,
+            'score' => 55,
+            'outcome' => 'needs_review',
+        ]);
 
         $this->actingAs($user)->get(route('workspace.evaluations'))
             ->assertOk()
             ->assertSee('Reliability agent · v1')
             ->assertSee('Reliability agent · v2')
+            ->assertSee('Workflow version comparison')
+            ->assertSee('Support triage · v1')
+            ->assertSee('Support triage · v2')
+            ->assertSee('Baseline run')
+            ->assertSee('Current run')
+            ->assertSee('Execution: Current run execution')
+            ->assertDontSee('Private workflow')
+            ->assertDontSee('Private execution record')
             ->assertSee('Recent 30 days')
             ->assertSee('Previous 30 days')
             ->assertSee('90.0 / 100')
