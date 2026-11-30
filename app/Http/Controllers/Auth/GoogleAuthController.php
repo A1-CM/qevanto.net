@@ -24,19 +24,33 @@ class GoogleAuthController extends Controller
     public function callback(): RedirectResponse
     {
         $googleUser = Socialite::driver('google')->user();
-        abort_unless($googleUser->getEmail(), 403, 'Google did not provide an email address.');
+        $googleId = (string) $googleUser->getId();
+        $email = Str::lower((string) $googleUser->getEmail());
+        abort_unless($googleId !== '', 403, 'Google did not provide a stable account identifier.');
+        abort_unless($email !== '', 403, 'Google did not provide an email address.');
 
-        $user = User::where('google_id', $googleUser->getId())->orWhere('email', $googleUser->getEmail())->first();
+        $googleClaims = $googleUser->getRaw();
+        $googleEmailVerified = filter_var($googleClaims['email_verified'] ?? $googleClaims['verified_email'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $googleEmailIsAuthoritative = $googleEmailVerified
+            && (Str::endsWith($email, '@gmail.com') || filled($googleClaims['hd'] ?? null));
+        $user = User::where('google_id', $googleId)->first();
 
         if (! $user) {
-            [$user] = DB::transaction(function () use ($googleUser): array {
+            $user = User::where('email', $email)->first();
+
+            abort_if($user && $user->google_id && $user->google_id !== $googleId, 403, 'This email is linked to a different Google account. Sign in using your existing method.');
+            abort_if($user && ! $googleEmailIsAuthoritative, 403, 'Sign in using your existing method to link this account securely.');
+        }
+
+        if (! $user) {
+            [$user] = DB::transaction(function () use ($googleUser, $googleEmailIsAuthoritative, $email, $googleId): array {
                 $user = User::create([
                     'name' => $googleUser->getName() ?: $googleUser->getEmail(),
-                    'email' => Str::lower($googleUser->getEmail()),
+                    'email' => $email,
                     'password' => Str::random(48),
-                    'google_id' => $googleUser->getId(),
+                    'google_id' => $googleId,
                     'avatar_url' => $googleUser->getAvatar(),
-                    'email_verified_at' => now(),
+                    'email_verified_at' => $googleEmailIsAuthoritative ? now() : null,
                 ]);
                 $workspace = Workspace::create([
                     'name' => $user->name.'’s workspace',
@@ -49,11 +63,21 @@ class GoogleAuthController extends Controller
                 return [$user];
             });
         } else {
-            $user->forceFill(['google_id' => $googleUser->getId(), 'avatar_url' => $googleUser->getAvatar(), 'email_verified_at' => $user->email_verified_at ?? now()])->save();
+            $user->forceFill([
+                'google_id' => $googleId,
+                'avatar_url' => $googleUser->getAvatar(),
+                'email_verified_at' => $googleEmailIsAuthoritative ? ($user->email_verified_at ?? now()) : $user->email_verified_at,
+            ])->save();
         }
 
         Auth::login($user);
         request()->session()->regenerate();
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
+
+            return redirect()->route('verification.notice')->with('status', 'Confirm your email address to finish setting up Google sign-in.');
+        }
 
         return redirect()->route('dashboard');
     }
