@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Notifications\ContactSubmissionNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class AssistantAndContactSecurityTest extends TestCase
@@ -23,6 +25,7 @@ class AssistantAndContactSecurityTest extends TestCase
 
     public function test_contact_submission_is_saved_only_after_server_side_turnstile_verification(): void
     {
+        Notification::fake();
         config()->set('services.turnstile.site_key', 'test-public-site-key');
         config()->set('services.turnstile.secret_key', 'test-secret');
         Http::fake([
@@ -38,10 +41,39 @@ class AssistantAndContactSecurityTest extends TestCase
 
         $response->assertSessionHas('status', 'Thanks for reaching out. Your message is in our queue.');
         $this->assertDatabaseHas('contact_submissions', ['email' => 'ari@example.test']);
+        Notification::assertNothingSent();
         Http::assertSent(fn ($request): bool => $request->url() === 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
             && $request['secret'] === 'test-secret'
             && $request['response'] === 'valid-widget-token'
             && isset($request['idempotency_key']));
+    }
+
+    public function test_contact_submission_notifies_the_configured_business_inbox(): void
+    {
+        Notification::fake();
+        config()->set('services.contact.inbox', 'support@qevanto.net');
+        config()->set('services.turnstile.site_key', 'test-public-site-key');
+        config()->set('services.turnstile.secret_key', 'test-secret');
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response(['success' => true, 'hostname' => parse_url(config('app.url'), PHP_URL_HOST)], 200),
+        ]);
+
+        $this->post(route('contact.store'), [
+            'name' => 'Ari Example',
+            'email' => 'ari@example.test',
+            'company' => 'Example Labs',
+            'topic' => 'Team access',
+            'message' => 'Please tell us about team access.',
+            'cf-turnstile-response' => 'valid-widget-token',
+        ])->assertSessionHas('status', 'Thanks for reaching out. Your message is in our queue.');
+
+        Notification::assertSentOnDemand(ContactSubmissionNotification::class, function ($notification, array $channels, $notifiable): bool {
+            return $channels === ['mail']
+                && $notifiable->routes['mail'] === 'support@qevanto.net'
+                && $notification->submission->email === 'ari@example.test';
+        });
+        $this->assertDatabaseHas('contact_submissions', ['email' => 'ari@example.test', 'company' => 'Example Labs']);
     }
 
     public function test_invalid_turnstile_token_does_not_save_contact_submission(): void

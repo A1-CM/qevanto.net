@@ -51,4 +51,8 @@ return [
         'model' => env('GROQ_MODEL', 'openai/gpt-oss-20b'),
     ],
 
+    'contact' => [
+        'inbox' => env('QEVANTO_CONTACT_TO_EMAIL'),
+    ],
+
 ];
