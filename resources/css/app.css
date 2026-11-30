@@ -91,3 +91,26 @@ body.consent-open { overflow: hidden; }
     .consent-actions { display:grid; grid-template-columns:1fr; }
     .consent-actions .button { width:100%; }
 }
+
+.contact-layout { max-width:1184px; margin:0 auto; padding:70px 28px 82px; display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:start; }
+.contact-intro h1 { max-width:560px; margin:20px 0; color:var(--color-ink); font-size:clamp(40px,5vw,62px); line-height:1; letter-spacing:-.065em; }
+.contact-intro>p { max-width:560px; color:#54677a; font-size:17px; line-height:1.8; }
+.contact-image { margin:28px 0 20px; overflow:hidden; border:1px solid var(--color-line); border-radius:18px; }
+.contact-image img { display:block; width:100%; max-height:270px; object-fit:cover; }
+.contact-topic-grid { display:grid; grid-template-columns:1fr; gap:10px; }
+.contact-topic-grid article { padding:14px 16px; border:1px solid var(--color-line); border-radius:12px; background:#fff; }
+.contact-topic-grid strong,.contact-topic-grid span { display:block; }
+.contact-topic-grid strong { color:var(--color-ink); font-size:15px; }
+.contact-topic-grid span { margin-top:4px; color:#687d8f; font-size:13px; line-height:1.5; }
+.contact-intro .contact-privacy-note { margin-top:18px; color:#687d8f; font-size:13px; }
+.contact-form-card { max-width:unset; }
+.contact-form-card:before { height:160px; }
+.contact-form-card h2 { margin:0; color:var(--color-ink); font-size:26px; letter-spacing:-.04em; }
+.contact-form-card>p { margin:10px 0 22px; }
+.contact-faq { max-width:840px; }
+.contact-faq details { border-top:1px solid var(--color-line); padding:18px 2px; }
+.contact-faq details:last-child { border-bottom:1px solid var(--color-line); }
+.contact-faq summary { color:var(--color-ink); font-size:16px; font-weight:650; cursor:pointer; }
+.contact-faq details p { color:#5b6f82; font-size:15px; line-height:1.75; }
+@media(max-width:800px) { .contact-layout { grid-template-columns:1fr; gap:36px; max-width:680px; padding-top:44px; } .contact-form-card { width:100%; } }
+@media(max-width:620px) { .contact-layout { padding:38px 20px 58px; } .contact-intro h1 { font-size:42px; } }
