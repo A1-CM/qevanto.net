@@ -41,7 +41,11 @@ GROQ_MODEL=openai/gpt-oss-20b
 
 `QEVANTO_ADMIN_EMAILS` controls protected site content administration. Contact requests go to `QEVANTO_CONTACT_TO_EMAIL`, falling back to the first configured admin email. Contact submissions are pruned after the configured number of days (180 by default). Turnstile must be configured for production contact submissions. Google credentials enable Google sign-in; Groq enables the public product assistant.
 
-The retention command is registered with Laravel's scheduler. Configure a cPanel cron job to invoke `schedule:run` every minute using the active PHP 8.4 release path; verify the path against the active release after deployment.
+The retention command is registered with Laravel's scheduler. Add a cPanel cron job to run every minute. The deployment toolkit uses versioned release directories, so this command reads the active release path from the managed document-root `index.php` and continues to work after deploys and rollbacks. Replace the example path with the actual cPanel document-root path:
+
+```cron
+* * * * * /usr/local/bin/ea-php84 "$(/usr/bin/awk -F"'" '/^\$release = / {print $2; exit}' /home/CPANEL_USERNAME/PUBLIC_DOCUMENT_ROOT/index.php)/artisan" schedule:run >/dev/null 2>&1
+```
 
 Optional production secrets:
 
