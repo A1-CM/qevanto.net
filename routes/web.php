@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\SiteAdminController;
 use App\Http\Controllers\WorkspaceRecordsController;
+use App\Http\Controllers\WorkspaceSettingsController;
 use App\Http\Controllers\WorkspaceTeamController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
@@ -75,6 +76,8 @@ Route::middleware('auth')->group(function (): void {
             Route::patch('/issues/{issue}', 'updateIssue')->name('issues.update');
         });
         Route::get('/workspace/team', [WorkspaceTeamController::class, 'index'])->name('workspace.team');
+        Route::get('/workspace/settings', [WorkspaceSettingsController::class, 'index'])->name('workspace.settings');
+        Route::patch('/workspace/settings', [WorkspaceSettingsController::class, 'update'])->name('workspace.settings.update');
         Route::post('/workspace/invitations', [WorkspaceTeamController::class, 'invite'])->middleware('throttle:10,1')->name('workspace.invite');
         Route::patch('/workspace/members/{member}/role', [WorkspaceTeamController::class, 'updateRole'])->name('workspace.members.role');
         Route::get('/workspace/invitations/{token}/accept', [WorkspaceTeamController::class, 'accept'])->middleware('signed')->name('workspace.invites.accept');

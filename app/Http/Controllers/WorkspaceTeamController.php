@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
@@ -47,6 +48,15 @@ class WorkspaceTeamController extends Controller
         ]);
 
         Notification::route('mail', $invitation->email)->notify(new WorkspaceInvitationNotification($invitation));
+        AuditLog::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $request->user()->id,
+            'action' => 'member.invitation_created',
+            'subject_type' => WorkspaceInvitation::class,
+            'subject_id' => $invitation->id,
+            'details' => ['email' => $invitation->email, 'role' => $invitation->role],
+            'ip_address' => $request->ip(),
+        ]);
 
         return back()->with('status', 'Invitation sent to '.$invitation->email.'.');
     }
@@ -61,7 +71,20 @@ class WorkspaceTeamController extends Controller
         abort_unless($membership && $membership->pivot->role !== 'Owner', 404);
         abort_if($member->is($request->user()), 422, 'You cannot change your own role.');
 
+        $previousRole = $membership->pivot->role;
         $workspace->members()->updateExistingPivot($member->id, ['role' => $data['role']]);
+
+        if ($previousRole !== $data['role']) {
+            AuditLog::create([
+                'workspace_id' => $workspace->id,
+                'user_id' => $request->user()->id,
+                'action' => 'member.role_updated',
+                'subject_type' => User::class,
+                'subject_id' => $member->id,
+                'details' => ['member' => $member->name, 'role_before' => $previousRole, 'role_after' => $data['role']],
+                'ip_address' => $request->ip(),
+            ]);
+        }
 
         return back()->with('status', 'Workspace role updated.');
     }
@@ -75,6 +98,15 @@ class WorkspaceTeamController extends Controller
         $invitation->workspace->members()->syncWithoutDetaching([$request->user()->id => ['role' => $invitation->role]]);
         $invitation->forceFill(['accepted_at' => now()])->save();
         $request->user()->update(['current_workspace_id' => $invitation->workspace_id]);
+        AuditLog::create([
+            'workspace_id' => $invitation->workspace_id,
+            'user_id' => $request->user()->id,
+            'action' => 'member.invitation_accepted',
+            'subject_type' => User::class,
+            'subject_id' => $request->user()->id,
+            'details' => ['role' => $invitation->role],
+            'ip_address' => $request->ip(),
+        ]);
 
         return redirect()->route('dashboard')->with('status', 'You joined '.$invitation->workspace->name.'.');
     }

@@ -22,6 +22,7 @@
             <span class="sidebar-label">Manage</span>
             <nav aria-label="Workspace management">
                 <a @class(['active' => request()->routeIs('workspace.team*')]) href="{{ route('workspace.team') }}">♧ &nbsp; Team & access</a>
+                <a @class(['active' => request()->routeIs('workspace.settings*')]) href="{{ route('workspace.settings') }}">⚙ &nbsp; Settings</a>
                 <a href="{{ route('dashboard') }}#activity">◇ &nbsp; Activity log</a>
                 @if(auth()->user()->isSiteAdmin())
                     <a @class(['active' => request()->routeIs('admin.content.*')]) href="{{ route('admin.content.index') }}">✎ &nbsp; Site content</a>
@@ -59,6 +60,7 @@
                     <a href="{{ route('workspace.evaluations') }}">Evaluations</a>
                     <a href="{{ route('workspace.issues') }}">Issues</a>
                     <a href="{{ route('workspace.team') }}">Team</a>
+                    <a href="{{ route('workspace.settings') }}">Settings</a>
                     @if(auth()->user()->isSiteAdmin())
                         <a href="{{ route('admin.content.index') }}">Site content</a>
                     @endif

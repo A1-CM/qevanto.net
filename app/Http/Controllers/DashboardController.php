@@ -37,7 +37,7 @@ class DashboardController extends Controller
             'averageEvaluationScore' => $evaluationSummary?->average_score,
             'scoredEvaluationCount' => (int) ($evaluationSummary?->scored_result_count ?? 0),
             'recentIssues' => Issue::with('assignee')->where('workspace_id', $workspace->id)->whereIn('status', ['open', 'in_progress'])->latest()->limit(5)->get(),
-            'recentActivity' => AuditLog::where('workspace_id', $workspace->id)->latest()->limit(5)->get(),
+            'recentActivity' => AuditLog::where('workspace_id', $workspace->id)->with('user:id,name')->latest()->limit(5)->get(),
         ]);
     }
 }

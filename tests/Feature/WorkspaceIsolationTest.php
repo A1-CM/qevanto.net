@@ -11,6 +11,7 @@ use App\Models\EvaluationSuite;
 use App\Models\ExecutionRecord;
 use App\Models\ExecutionTask;
 use App\Models\Issue;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Models\WorkflowDefinition;
 use App\Models\Workspace;
@@ -352,12 +353,71 @@ class WorkspaceIsolationTest extends TestCase
         $workspace->members()->attach($user, ['role' => 'Owner']);
         $user->update(['current_workspace_id' => $workspace->id]);
 
-        foreach (['dashboard', 'workspace.agents', 'workspace.workflows', 'workspace.executions', 'workspace.evaluations', 'workspace.issues', 'workspace.team'] as $routeName) {
+        foreach (['dashboard', 'workspace.agents', 'workspace.workflows', 'workspace.executions', 'workspace.evaluations', 'workspace.issues', 'workspace.team', 'workspace.settings'] as $routeName) {
             $this->actingAs($user)->get(route($routeName))
                 ->assertOk()
                 ->assertSee('Mobile workspace navigation')
                 ->assertSee(route('workspace.evaluations'), false);
         }
+    }
+
+    public function test_workspace_owner_can_update_settings_and_review_the_subscription_state(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create(['name' => 'Original workspace']);
+        $workspace->members()->attach($user, ['role' => 'Owner']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        Subscription::create(['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'trialing']);
+
+        $this->actingAs($user)->get(route('workspace.settings'))
+            ->assertOk()
+            ->assertSee('Plan and billing')
+            ->assertSee('Starter')
+            ->assertSee('Trialing')
+            ->assertSee('Hosted checkout and subscription webhooks are not configured.');
+
+        $this->patch(route('workspace.settings.update'), ['name' => 'Research workspace'])
+            ->assertSessionHas('status', 'Workspace settings updated.');
+
+        $this->assertDatabaseHas('workspaces', ['id' => $workspace->id, 'name' => 'Research workspace']);
+        $this->assertDatabaseHas('audit_logs', ['workspace_id' => $workspace->id, 'action' => 'workspace.settings_updated', 'user_id' => $user->id]);
+    }
+
+    public function test_viewer_can_read_workspace_settings_but_cannot_change_them(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Viewer']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+
+        $this->actingAs($user)->get(route('workspace.settings'))
+            ->assertOk()
+            ->assertSee('Ask a workspace owner or administrator to change these settings.')
+            ->assertDontSee('Plan and billing');
+
+        $this->patch(route('workspace.settings.update'), ['name' => 'Unauthorized change'])->assertForbidden();
+        $this->assertDatabaseMissing('workspaces', ['id' => $workspace->id, 'name' => 'Unauthorized change']);
+    }
+
+    public function test_member_role_changes_are_written_to_workspace_activity(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($admin, ['role' => 'Admin']);
+        $workspace->members()->attach($member, ['role' => 'Viewer']);
+        $admin->update(['current_workspace_id' => $workspace->id]);
+
+        $this->actingAs($admin)->patch(route('workspace.members.role', $member), ['role' => 'Evaluator'])
+            ->assertSessionHas('status', 'Workspace role updated.');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'workspace_id' => $workspace->id,
+            'user_id' => $admin->id,
+            'action' => 'member.role_updated',
+            'subject_id' => $member->id,
+        ]);
+        $this->assertSame('Evaluator', $workspace->members()->whereKey($member->id)->firstOrFail()->pivot->role);
     }
 
     public function test_user_can_switch_only_to_a_workspace_they_belong_to(): void
