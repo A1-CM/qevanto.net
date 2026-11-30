@@ -2,6 +2,62 @@
 
 Qevanto is a Laravel application targeting PHP 8.4. The repository includes a cPanel production deployment workflow based on the A1-CM deployment toolkit.
 
+## Product and workspace guide
+
+Qevanto is an AgentOps workspace for teams that need a clear record of agent configurations, workflow definitions, execution evidence, and evaluation results. The current product organizes records; it does **not** execute agents or workflows and does not connect to model providers.
+
+### Visitor journey
+
+- The public site introduces the product on `/`, gives the full workflow and capability story on `/product`, and describes target users on `/use-cases`.
+- `/pricing` presents Starter, Team, and Enterprise access paths with a monthly/annual comparison control. The control is informational: final prices, plan limits, billing terms, and paid checkout are not configured. Early-access visitors can explore the product or contact the team.
+- `/blog` and `/blog/{slug}` provide the article index and SEO metadata. Five launch articles are seeded by migration. Site administrators can edit article content and publication metadata in Site content.
+- `/contact` collects a request, applies rate limiting and Turnstile verification, and notifies the configured business inbox. Production submissions fail closed if Turnstile is unavailable or invalid.
+- Registration, login, email verification, password recovery, logout, Google sign-in (when configured), and invitation acceptance lead into the workspace.
+
+### First workspace workflow
+
+1. Create a workspace and invite teammates with the role that matches their work.
+2. Add agent profiles. Record responsibilities, capabilities, model/tool references, notes, and version changes as metadata; these values are not executed.
+3. Define and version workflows, stages, assignments, dependencies, and completion notes. Assignment and dependency references are checked against the active workspace.
+4. Record execution evidence manually or import it from CSV. Qevanto labels the source and stores the provided outcomes, timestamps, duration, and resource details; a record does not mean Qevanto ran the work.
+5. Create evaluation suites and cases, then record outcomes and optional numeric scores against the relevant agent or execution. Review comparisons, issues, and the activity log with the team.
+
+The dashboard and module pages include empty states for new workspaces. Reports use only recorded information: averages include numeric scores, missing scores remain unscored, and duration is available only where timing was provided. Evaluation periods use the recorded evaluation date. Scores and recommendations never update other records automatically.
+
+### Workspace access
+
+| Role | Main write access |
+| --- | --- |
+| Owner | All product records, workspace settings, and member access |
+| Admin | Product records, workspace settings, and member access |
+| AI Engineer | Agent profiles, workflow definitions, execution evidence, and issue creation |
+| Workflow Manager | Workflow definitions, execution/task records, and issue follow-up |
+| Evaluator | Evaluation suites, cases and results, and issue creation |
+| Viewer | Read-only workspace access |
+
+Workspace pages and mutations are scoped to the signed-in user's current workspace. The application checks membership and role on write routes, including when a request supplies a record identifier.
+
+### Public content, privacy, and integrations
+
+- Testimonials appear on the homepage only after an administrator has approved and published them. No sample customer quotes are seeded.
+- The public assistant uses the approved product FAQ and page links. When `GROQ_API_KEY` is configured it can answer product questions through Groq; otherwise it uses its built-in responses. It must not claim access to workspace data or imply that Qevanto runs agents.
+- Cookie preferences store the visitor's choice. No analytics provider is installed, so accepting optional analytics does not currently load an analytics service.
+- Google sign-in is hidden unless credentials are configured. Account linking requires a stable Google subject and verified identity claims; accounts without sufficient verification use local email verification.
+- Subscription records are prepared for future lifecycle handling, but no provider checkout, signed webhook processing, or plan-entitlement enforcement is active. Configure commercial terms and a supported payment provider before enabling paid subscriptions.
+- Contact recipient details, Google, Turnstile, and Groq credentials are provided through the production environment. Never put live credentials in source control.
+
+## Development checks
+
+Run the application checks from the repository root:
+
+```sh
+php artisan test
+npm run build
+./vendor/bin/pint --dirty --format agent
+```
+
+These commands check automated application behavior, compile the frontend assets, and format changed PHP files. They do not verify production cPanel configuration or replace a browser review of the public pages and workspace at desktop and mobile widths.
+
 ## Local setup
 
 ```sh
