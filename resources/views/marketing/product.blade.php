@@ -1,17 +1,95 @@
-@extends('layouts.marketing', ['title' => 'Product — Qevanto', 'description' => 'Explore the Qevanto workflow for agent profiles, workflow definitions, recorded runs, evaluations, and governance.'])
+@extends('layouts.marketing', ['title' => 'Product — Qevanto', 'description' => 'A team workspace for documenting AI agents, mapping workflows, recording execution evidence, and evaluating outcomes.'])
 
 @section('content')
-<section class="page-hero"><span class="eyebrow"><span class="eyebrow-dot"></span> The Qevanto product</span><h1>One operating record for every AI workflow.</h1><p>Qevanto connects agent configuration, workflow design, recorded execution, and evaluation—so the people responsible for AI can see how the pieces relate.</p><div class="hero-buttons" style="justify-content:center"><a class="button button-dark" href="{{ route('register') }}">Create a workspace →</a><a class="button button-light" href="{{ route('contact') }}">Talk through your use case</a></div></section>
-<section class="section section-soft"><div class="section-inner"><div class="section-heading center"><span class="eyebrow">Designed around your work</span><h2>From intent to evidence, with the context intact.</h2><p>Each part has a clear place. Together, they create a useful operating history that teams can review and improve.</p></div><div class="card-grid">
-<article class="feature-card"><div class="feature-icon">⌘</div><h3>Agent profiles & versions</h3><p>Describe responsibility, capability, category, and configuration references. Keep changes as a human-readable version history.</p></article>
-<article class="feature-card"><div class="feature-icon">⌁</div><h3>Workflow maps</h3><p>Organize work into stages and tasks, assign agents, and document sequential or conditional dependencies.</p></article>
-<article class="feature-card"><div class="feature-icon">◉</div><h3>Execution records</h3><p>Manually record or import runs with status, timestamps, task outcomes, failure notes, and available resource usage.</p></article>
-<article class="feature-card"><div class="feature-icon">✳</div><h3>Evaluation suites</h3><p>Define objectives, expected outputs, criteria, and cases; record results and compare what the evidence supports.</p></article>
-<article class="feature-card"><div class="feature-icon">↗</div><h3>Issues & follow-up</h3><p>Turn an execution or evaluation observation into a tracked issue, assign an owner, and keep the next step visible.</p></article>
-<article class="feature-card"><div class="feature-icon">◇</div><h3>Governance trail</h3><p>Keep workspace activity and changes reviewable. Scores inform decisions; they do not silently mutate your agent records.</p></article>
-</div></div></section>
-<section class="section"><div class="section-inner split"><div><span class="eyebrow">A product workflow</span><h2>Keep the story connected.</h2><p>Start with an agent your team already uses. Capture the configuration reference, map where it fits, record real evidence, then evaluate it against criteria your team understands.</p><ul class="list-check"><li>Configure an agent and review its version history</li><li>Define a workflow with stages, tasks, and conditions</li><li>Record or import run results—never imply live execution</li><li>Evaluate cases and compare available results</li></ul></div><div class="process-list"><div class="process-row"><b class="process-number">1</b><div><strong>Configure</strong><span>Agent details, model/tool references, and changes</span></div></div><div class="process-row"><b class="process-number">2</b><div><strong>Define</strong><span>Workflow stages, assignments, and dependencies</span></div></div><div class="process-row"><b class="process-number">3</b><div><strong>Record or import</strong><span>Run context, outcomes, failures, and usage where known</span></div></div><div class="process-row"><b class="process-number">4</b><div><strong>Evaluate</strong><span>Case results, comparisons, and documented follow-up</span></div></div></div></div></section>
-<section class="section section-dark"><div class="section-inner split"><div><span class="eyebrow" style="color:#b9e68c">Built for thoughtful teams</span><h2>Useful to everyone who owns the outcome.</h2><p>AI engineers can keep the configuration story clear. Workflow managers can describe handoffs. Evaluators can compare evidence. Leaders can see what is known—and what still needs attention.</p><a class="button button-lime" href="{{ route('use-cases') }}">Explore use cases →</a></div><div class="card-grid" style="grid-template-columns:1fr 1fr"><article class="feature-card"><div class="feature-icon">01</div><h3>AI engineering</h3><p>Profiles, versions, and operational context.</p></article><article class="feature-card"><div class="feature-icon">02</div><h3>Workflow ownership</h3><p>Stages, dependencies, and accountability.</p></article><article class="feature-card"><div class="feature-icon">03</div><h3>Evaluation</h3><p>Criteria and results grounded in recorded evidence.</p></article><article class="feature-card"><div class="feature-icon">04</div><h3>Governance</h3><p>Clear history, permissions, and review paths.</p></article></div></div></section>
-<section class="section section-soft"><div class="section-inner split"><div><span class="eyebrow">Technology context</span><h2>Fits the ecosystem. Doesn't pretend to run it.</h2><p>Qevanto helps teams document their use of models, tools, and infrastructure, including NVIDIA technologies where relevant. The initial product is an operations workspace, not a runtime, model host, or automatic connector.</p></div><article class="feature-card"><h3>Current product scope</h3><p>Workspace records, workflow definitions, manual/imported execution evidence, evaluations, issues, and audit history.</p><h3 style="margin-top:20px">Future direction</h3><p>Optional integrations and automated collection may be explored after the supported providers and security model are defined.</p></article></div></section>
-<section class="section"><div class="section-inner"><div class="cta-band"><div><h2>Start with the operating picture you need.</h2><p>Create a workspace and shape it around the agents and workflows your team owns.</p></div><a class="button button-dark" href="{{ route('register') }}">Create workspace →</a></div></div></section>
+<section class="page-hero">
+    <span class="eyebrow"><span class="eyebrow-dot"></span> The Qevanto product</span>
+    <h1>Make every agent workflow easier to understand.</h1>
+    <p>Bring agent context, workflow decisions, recorded outcomes, and evaluation evidence into one workspace your team can review together.</p>
+    <div class="hero-buttons" style="justify-content:center"><a class="button button-dark" href="{{ route('register') }}">Create a workspace <span aria-hidden="true">→</span></a><a class="button button-light" href="{{ route('pricing') }}">Explore plans</a></div>
+    <p class="hero-note">Qevanto organizes records and evidence. It does not execute agents or connect to model providers.</p>
+</section>
+
+<section class="section section-soft">
+    <div class="section-inner">
+        <div class="section-heading center"><span class="eyebrow">The operating challenge</span><h2>Important context gets lost between the agent, the workflow, and the review.</h2><p>Configurations drift. Handoffs live in scattered documents. Run outcomes are hard to compare. Qevanto gives teams a shared record for understanding what was intended and what the available evidence shows.</p></div>
+        <div class="card-grid">
+            <article class="feature-card"><div class="feature-icon">01</div><h3>Know what changed</h3><p>Keep agent and workflow definitions versioned, with an owner and a human-readable reason for each update.</p></article>
+            <article class="feature-card"><div class="feature-icon">02</div><h3>See how work is arranged</h3><p>Map stages, assigned agents, dependencies, and completion conditions in a workflow your team can inspect.</p></article>
+            <article class="feature-card"><div class="feature-icon">03</div><h3>Review what was recorded</h3><p>Keep manual and imported execution evidence clearly labeled, including missing values and failure details.</p></article>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-inner split">
+        <div><span class="eyebrow">01 · Agent configuration</span><h2>Give every agent a useful, reviewable profile.</h2><p>Capture the job an agent is responsible for, what it can do, where it fits, and the model or tool references your team wants to keep in context.</p><ul class="list-check"><li>Responsibilities, capabilities, categories, and status</li><li>Tool and model references stored as metadata</li><li>Configuration snapshots and version notes</li><li>Owner and change history for team review</li></ul></div>
+        <article class="feature-card"><span class="eyebrow">A profile with context</span><h3>Research assistant <span class="pill">Active</span></h3><p>Collects source material and prepares a reviewable brief for the research team.</p><div class="process-list" style="margin-top:18px"><div class="process-row"><div><strong>Capabilities</strong><span>Source review · Summarization · Citation checks</span></div></div><div class="process-row"><div><strong>References</strong><span>Model: recorded metadata · Tools: internal search</span></div></div><div class="process-row"><div><strong>Version 3</strong><span>Updated review criteria · recorded by a team member</span></div></div></div><p style="margin-top:14px;font-size:10px">Illustrative profile. Qevanto stores references; it does not connect to the listed model or tools.</p></article>
+    </div>
+</section>
+
+<section class="section section-soft">
+    <div class="section-inner split">
+        <div class="process-list"><div class="process-row"><b class="process-number">01</b><div><strong>Input</strong><span>Capture the request and its expected context</span></div></div><div class="process-row"><b class="process-number">02</b><div><strong>Research</strong><span>Assign a documented agent to a task</span></div></div><div class="process-row"><b class="process-number">03</b><div><strong>Review</strong><span>Record the handoff and review condition</span></div></div><div class="process-row"><b class="process-number">04</b><div><strong>Output</strong><span>Describe the intended completion state</span></div></div></div>
+        <div><span class="eyebrow">02 · Workflow definitions</span><h2>Make the handoffs visible before a run begins.</h2><p>Build a versioned map of stages and tasks, assign agents, describe completion conditions, and link each task to earlier dependencies. Teams can see how the workflow is designed without Qevanto running it.</p><ul class="list-check"><li>Sequential tasks and earlier-task dependencies</li><li>Stage, task, and agent assignment records</li><li>Change summaries for each workflow version</li><li>Workspace checks for agent and task references</li></ul></div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-inner split">
+        <div><span class="eyebrow">03 · Execution evidence</span><h2>Bring the run record back to the workflow it belongs to.</h2><p>Record an execution manually or import a CSV of task outcomes. Attach it to a workflow version and retain timestamps, statuses, failure notes, durations, and resource usage when those values are available.</p><ul class="list-check"><li>Source shown as manual or imported</li><li>Task outcomes and failure details</li><li>Duration derived only from supplied timestamps or values</li><li>Execution identifiers and workflow-version links</li></ul><p><strong>Qevanto records evidence from a run; it does not perform the run.</strong></p></div>
+        <article class="feature-card"><span class="eyebrow">Recorded evidence</span><h3>Research workflow · Run 2048</h3><div class="table-row"><div>Gather source material<small>Research assistant</small></div><span class="table-secondary">1.2 sec</span><span class="status-label">Completed</span></div><div class="table-row"><div>Review citations<small>Manual entry</small></div><span class="table-secondary">Not recorded</span><span class="status-label">Failed</span></div><p style="margin-top:12px">Source: imported · Workflow version: 3 · Missing values stay visible.</p></article>
+    </div>
+</section>
+
+<section class="section section-soft">
+    <div class="section-inner split">
+        <article class="feature-card"><span class="eyebrow">Evaluation record</span><h3>Source coverage case</h3><p>Objective: check whether the answer supports its key claims with sources.</p><div class="process-list" style="margin-top:16px"><div class="process-row"><div><strong>Criteria</strong><span>Accuracy · Coverage · Citation quality</span></div></div><div class="process-row"><div><strong>Recorded result</strong><span>Pass · 87.5 / 100 · Evaluator notes attached</span></div></div></div><p style="margin-top:12px">Scores are recorded by your team; Qevanto does not infer an evaluation score.</p></article>
+        <div><span class="eyebrow">04 · Evaluation and reporting</span><h2>Compare results using criteria your team defines.</h2><p>Create reusable suites and cases with objectives, expected outputs, categories, and assessment criteria. Record results against an agent, workflow version, or execution, then compare the values that were actually supplied.</p><ul class="list-check"><li>Test case and criteria history</li><li>Recorded outcomes, scores, and reviewer notes</li><li>Comparisons across available versions and runs</li><li>Missing scores remain missing instead of being estimated</li></ul></div>
+    </div>
+</section>
+
+<section class="section section-dark">
+    <div class="section-inner split">
+        <div><span class="eyebrow" style="color:#c5f77a">05 · Governance and ownership</span><h2>Keep decisions connected to people and changes.</h2><p>Workspace membership, role-based access, and activity history help teams see who changed a profile, workflow, record, or evaluation and when.</p><ul class="list-check"><li>Owner, administrator, engineer, manager, evaluator, and viewer roles</li><li>Workspace-scoped records and permissions</li><li>Reviewable configuration and workflow versions</li><li>Audit history for important changes</li></ul></div>
+        <div class="card-grid" style="grid-template-columns:1fr 1fr"><article class="feature-card"><h3>Owned in a workspace</h3><p>Agent, workflow, execution, and evaluation records stay associated with their team.</p></article><article class="feature-card"><h3>Changed with context</h3><p>Version notes explain what a teammate changed and why.</p></article><article class="feature-card"><h3>Reviewed by role</h3><p>Teams can assign work to the people responsible for it.</p></article><article class="feature-card"><h3>Scores inform decisions</h3><p>Recorded results never silently rewrite configurations.</p></article></div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-inner">
+        <div class="section-heading center"><span class="eyebrow">How Qevanto fits the work</span><h2>Configure → define → record or import → evaluate.</h2><p>Qevanto provides an operating record around your existing AI system. Your team remains in control of execution and evaluation.</p></div>
+        <div class="card-grid"><article class="feature-card"><div class="feature-icon">01</div><h3>Configure</h3><p>Document an agent, its responsibilities, references, and configuration version.</p></article><article class="feature-card"><div class="feature-icon">02</div><h3>Define</h3><p>Map the workflow, stages, tasks, owners, and dependencies.</p></article><article class="feature-card"><div class="feature-icon">03</div><h3>Record or import</h3><p>Add run evidence with its source and known outcomes.</p></article><article class="feature-card"><div class="feature-icon">04</div><h3>Evaluate</h3><p>Apply your test cases, capture results, compare, and follow up.</p></article></div>
+    </div>
+</section>
+
+<section class="section section-soft">
+    <div class="section-inner">
+        <div class="section-heading"><span class="eyebrow">Built for the people doing the work</span><h2>Shared context for each role around an agent system.</h2><p>Different teams need different views of the same operational picture.</p></div>
+        <div class="card-grid"><article class="feature-card"><h3>AI engineers</h3><p>Maintain agent profiles, configuration history, and workflow assignments.</p></article><article class="feature-card"><h3>Platform and AgentOps teams</h3><p>Review workflow ownership, execution evidence, and outstanding issues.</p></article><article class="feature-card"><h3>Evaluators and reviewers</h3><p>Define cases, document criteria, and compare recorded results.</p></article></div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-inner">
+        <div class="section-heading center"><span class="eyebrow">Technology context</span><h2>Part of a wider ecosystem, presented with clear boundaries.</h2><p>These NVIDIA technologies are relevant to the broader agent and inference landscape. They are presented here for technical positioning only.</p></div>
+        <div class="card-grid">
+            <article class="feature-card"><h3>NVIDIA NeMo Agent Toolkit</h3><p>Relevant to profiling, evaluating, and optimizing agent systems. Not integrated with Qevanto.</p></article>
+            <article class="feature-card"><h3>NVIDIA Nemotron</h3><p>A model family relevant to reasoning and agent development. Qevanto does not host or call these models.</p></article>
+            <article class="feature-card"><h3>NVIDIA NIM</h3><p>Inference microservices in the broader deployment ecosystem. Qevanto does not deploy NIM services.</p></article>
+            <article class="feature-card"><h3>NVIDIA Triton Inference Server</h3><p>Model serving infrastructure relevant to production AI systems. No Qevanto connection is currently implemented.</p></article>
+            <article class="feature-card"><h3>NVIDIA Dynamo</h3><p>Distributed inference serving technology for generative AI workloads. It is not part of Qevanto's current runtime.</p></article>
+            <article class="feature-card"><h3>Qevanto today</h3><p>Agent and workflow records, manually entered or imported evidence, evaluations, issues, and governance history.</p></article>
+        </div>
+        <p style="text-align:center;color:#75827b;font-size:11px;margin-top:20px">No NVIDIA SDK integration, model deployment, live inference, or agent orchestration is included in the current product.</p>
+    </div>
+</section>
+
+<section class="section section-dark">
+    <div class="section-inner split">
+        <div><span class="eyebrow" style="color:#c5f77a">Current capability and future direction</span><h2>Start with trustworthy records. Extend only when the boundaries are ready.</h2><p>The initial release focuses on configuration history, workflow documentation, recorded execution information, evaluation records, and team governance.</p></div>
+        <div class="process-list"><div class="process-row"><div><strong>Available in the initial scope</strong><span>Workspace records, manual/imported evidence, and human-reviewed results</span></div></div><div class="process-row"><div><strong>Potential future work</strong><span>Provider integrations or automated evidence collection after security and product decisions</span></div></div><div class="process-row"><div><strong>Not currently claimed</strong><span>Autonomous execution, model hosting, or live NVIDIA integration</span></div></div></div>
+    </div>
+</section>
+
+<section class="section"><div class="section-inner"><div class="cta-band"><div><h2>Give your team a clearer operating record.</h2><p>Create a workspace to start documenting the agents and workflows you already own.</p></div><div class="hero-buttons" style="margin:0"><a class="button button-dark" href="{{ route('register') }}">Create a workspace <span aria-hidden="true">→</span></a><a class="button button-light" href="{{ route('contact') }}">Talk with Qevanto</a></div></div></div></section>
 @endsection

@@ -20,6 +20,28 @@ class MarketingAndEvaluationTest extends TestCase
         }
     }
 
+    public function test_product_page_explains_the_workflow_and_nvidia_showcase_without_claiming_integrations(): void
+    {
+        $response = $this->get(route('product'));
+
+        $response->assertOk()
+            ->assertSee('Agent configuration')
+            ->assertSee('Workflow definitions')
+            ->assertSee('Execution evidence')
+            ->assertSee('Evaluation and reporting')
+            ->assertSee('Governance and ownership')
+            ->assertSee('NVIDIA NeMo Agent Toolkit')
+            ->assertSee('NVIDIA Nemotron')
+            ->assertSee('NVIDIA NIM')
+            ->assertSee('NVIDIA Triton Inference Server')
+            ->assertSee('NVIDIA Dynamo')
+            ->assertSee('No NVIDIA SDK integration, model deployment, live inference, or agent orchestration is included in the current product.')
+            ->assertSee(route('register'), false)
+            ->assertSee(route('pricing'), false)
+            ->assertSee(route('contact'), false)
+            ->assertDontSee('SAMPLE WORKSPACE PREVIEW');
+    }
+
     public function test_contact_form_persists_a_valid_submission(): void
     {
         $response = $this->post(route('contact.store'), [
