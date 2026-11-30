@@ -31,8 +31,23 @@ class WorkspaceRecordsController extends Controller
     public function agents(Request $request): View
     {
         $workspace = $this->workspace($request->user());
+        $data = $request->validate(['search' => ['nullable', 'string', 'max:120']]);
+        $agents = AgentProfile::where('workspace_id', $workspace->id)
+            ->with(['versions' => fn ($query) => $query->orderByDesc('version_number')])
+            ->when(filled($data['search'] ?? null), function ($query) use ($data): void {
+                $search = '%'.$data['search'].'%';
+                $query->where(function ($agentQuery) use ($search): void {
+                    $agentQuery->where('name', 'like', $search)
+                        ->orWhere('category', 'like', $search)
+                        ->orWhere('responsibility', 'like', $search)
+                        ->orWhere('description', 'like', $search);
+                });
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('app.agents', ['workspace' => $workspace, 'agents' => AgentProfile::where('workspace_id', $workspace->id)->with('versions')->latest()->paginate(15)]);
+        return view('app.agents', ['workspace' => $workspace, 'agents' => $agents, 'search' => $data['search'] ?? '']);
     }
 
     public function storeAgent(Request $request): RedirectResponse
@@ -124,7 +139,7 @@ class WorkspaceRecordsController extends Controller
 
         return view('app.workflows', [
             'workspace' => $workspace,
-            'workflows' => WorkflowDefinition::where('workspace_id', $workspace->id)->with('versions.tasks.dependencies')->latest()->paginate(15),
+            'workflows' => WorkflowDefinition::where('workspace_id', $workspace->id)->with(['versions' => fn ($query) => $query->with('tasks.dependencies')->orderByDesc('version_number')])->latest()->paginate(15),
             'agents' => AgentProfile::where('workspace_id', $workspace->id)->orderBy('name')->get(),
         ]);
     }

@@ -165,6 +165,24 @@ class WorkspaceIsolationTest extends TestCase
         $this->assertDatabaseMissing('agent_profiles', ['workspace_id' => $workspace->id, 'name' => 'Restricted agent']);
     }
 
+    public function test_agent_search_filters_the_current_workspace_inventory(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $otherWorkspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Viewer']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Alpha researcher']);
+        AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Beta support']);
+        AgentProfile::factory()->create(['workspace_id' => $otherWorkspace->id, 'name' => 'Alpha private agent']);
+
+        $this->actingAs($user)->get(route('workspace.agents', ['search' => 'Alpha']))
+            ->assertOk()
+            ->assertSee('Alpha researcher')
+            ->assertDontSee('Beta support')
+            ->assertDontSee('Alpha private agent');
+    }
+
     public function test_workflow_cannot_reference_an_agent_from_another_workspace(): void
     {
         $user = User::factory()->create();
