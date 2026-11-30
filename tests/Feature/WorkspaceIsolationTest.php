@@ -309,13 +309,15 @@ class WorkspaceIsolationTest extends TestCase
             'name' => 'Research and review',
             'tasks' => [
                 ['name' => 'Gather sources', 'stage' => 'process'],
-                ['name' => 'Review sources', 'stage' => 'review', 'depends_on' => ['0']],
+                ['name' => 'Review sources', 'stage' => 'review', 'depends_on' => ['0'], 'dependency_condition' => 'failed', 'completion_condition' => 'A reviewer confirms the cited sources.'],
             ],
         ]);
 
         $response->assertSessionHas('status', 'Workflow and first version saved.');
         $this->assertDatabaseCount('workflow_tasks', 2);
         $this->assertDatabaseCount('workflow_dependencies', 1);
+        $this->assertDatabaseHas('workflow_dependencies', ['condition' => 'failed']);
+        $this->assertDatabaseHas('workflow_tasks', ['name' => 'Review sources', 'conditions' => json_encode(['completion_condition' => 'A reviewer confirms the cited sources.'])]);
 
         $workflow = WorkflowDefinition::where('workspace_id', $workspace->id)->firstOrFail();
         $this->actingAs($user)->patch(route('workspace.workflows.update', $workflow), [

@@ -143,6 +143,8 @@ class WorkspaceRecordsController extends Controller
             'tasks.*.stage' => ['required', Rule::in(['input', 'process', 'review', 'output'])],
             'tasks.*.depends_on' => ['nullable', 'array', 'max:10'],
             'tasks.*.depends_on.*' => ['integer', 'min:0'],
+            'tasks.*.dependency_condition' => ['nullable', Rule::in(['completed', 'failed', 'any'])],
+            'tasks.*.completion_condition' => ['nullable', 'string', 'max:500'],
         ]);
 
         foreach ($data['tasks'] as $position => $task) {
@@ -177,6 +179,7 @@ class WorkspaceRecordsController extends Controller
                     'description' => $task['description'] ?? null,
                     'position' => $position,
                     'stage' => $task['stage'],
+                    'conditions' => ['completion_condition' => $task['completion_condition'] ?? null],
                 ]);
             }
             foreach ($data['tasks'] as $position => $task) {
@@ -185,7 +188,7 @@ class WorkspaceRecordsController extends Controller
                         'workflow_version_id' => $version->id,
                         'task_id' => $createdTasks[$position]->id,
                         'depends_on_task_id' => $createdTasks[$dependencyPosition]->id,
-                        'condition' => 'completed',
+                        'condition' => $task['dependency_condition'] ?? 'completed',
                     ]);
                 }
             }
@@ -211,6 +214,8 @@ class WorkspaceRecordsController extends Controller
             'tasks.*.stage' => ['required', Rule::in(['input', 'process', 'review', 'output'])],
             'tasks.*.depends_on' => ['nullable', 'array', 'max:10'],
             'tasks.*.depends_on.*' => ['integer', 'min:0'],
+            'tasks.*.dependency_condition' => ['nullable', Rule::in(['completed', 'failed', 'any'])],
+            'tasks.*.completion_condition' => ['nullable', 'string', 'max:500'],
         ]);
 
         foreach ($data['tasks'] as $position => $task) {
@@ -239,6 +244,7 @@ class WorkspaceRecordsController extends Controller
                     'description' => $task['description'] ?? null,
                     'position' => $position,
                     'stage' => $task['stage'],
+                    'conditions' => ['completion_condition' => $task['completion_condition'] ?? null],
                 ]);
             }
             foreach ($data['tasks'] as $position => $task) {
@@ -247,7 +253,7 @@ class WorkspaceRecordsController extends Controller
                         'workflow_version_id' => $version->id,
                         'task_id' => $createdTasks[$position]->id,
                         'depends_on_task_id' => $createdTasks[$dependencyPosition]->id,
-                        'condition' => 'completed',
+                        'condition' => $task['dependency_condition'] ?? 'completed',
                     ]);
                 }
             }
