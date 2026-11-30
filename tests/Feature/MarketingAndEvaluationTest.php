@@ -24,7 +24,10 @@ class MarketingAndEvaluationTest extends TestCase
     public function test_public_site_pages_render(): void
     {
         foreach (['home', 'product', 'pricing', 'use-cases', 'blog.index', 'contact', 'privacy', 'terms', 'cookie-preferences'] as $routeName) {
-            $this->get(route($routeName))->assertOk();
+            $this->get(route($routeName))
+                ->assertOk()
+                ->assertSee('favicon.svg')
+                ->assertSee('class="chat-logo"', false);
         }
     }
 
