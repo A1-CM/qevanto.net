@@ -115,7 +115,7 @@ class MarketingAndEvaluationTest extends TestCase
         $workspace->members()->attach($user, ['role' => 'Evaluator']);
         $user->update(['current_workspace_id' => $workspace->id]);
         $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'created_by' => $user->id, 'name' => 'Response quality', 'category' => 'Quality']);
-        $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Clear answer', 'objective' => 'Answer the user accurately', 'criteria' => ['Accuracy']]);
+        $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Clear answer', 'objective' => 'Answer the user accurately', 'criteria' => ['Accuracy', 'Completeness']]);
         $agent = AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Support reviewer']);
         $version = AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 1, 'configuration' => ['review' => 'strict']]);
 
@@ -124,6 +124,7 @@ class MarketingAndEvaluationTest extends TestCase
             'agent_profile_id' => $agent->id,
             'agent_version_id' => $version->id,
             'run_name' => 'Support regression batch',
+            'criterion_outcomes' => ['pass', 'needs_review'],
             'outcome' => 'pass',
             'score' => 87.5,
             'notes' => 'Clear and accurate.',
@@ -132,7 +133,74 @@ class MarketingAndEvaluationTest extends TestCase
         $response->assertSessionHas('status', 'Evaluation result recorded.');
         $this->assertDatabaseHas('evaluation_runs', ['name' => 'Support regression batch']);
         $this->assertDatabaseHas('evaluation_results', ['evaluation_case_id' => $case->id, 'agent_profile_id' => $agent->id, 'agent_version_id' => $version->id, 'outcome' => 'pass', 'score' => 87.5]);
-        $this->get(route('workspace.evaluations'))->assertOk()->assertSee('87.5 / 100')->assertSee('Support reviewer · v1');
+        $result = EvaluationResult::query()->where('evaluation_case_id', $case->id)->firstOrFail();
+        $this->assertSame([
+            ['criterion' => 'Accuracy', 'outcome' => 'pass'],
+            ['criterion' => 'Completeness', 'outcome' => 'needs_review'],
+        ], $result->criterion_results);
+        $this->get(route('workspace.evaluations'))->assertOk()->assertSee('87.5 / 100')->assertSee('Support reviewer · v1')->assertSee('Accuracy: Pass')->assertSee('Completeness: Needs review');
+    }
+
+    public function test_criterion_reviews_do_not_calculate_an_overall_score(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Evaluator']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'created_by' => $user->id, 'name' => 'Response quality', 'category' => 'Quality']);
+        $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Grounded answer', 'objective' => 'Review the answer', 'criteria' => ['Accuracy', 'Citations']]);
+
+        $this->actingAs($user)->post(route('workspace.evaluation-results.store'), [
+            'evaluation_case_id' => $case->id,
+            'criterion_outcomes' => ['pass', 'not_applicable'],
+            'outcome' => 'unscored',
+        ])->assertSessionHas('status', 'Evaluation result recorded.');
+
+        $result = EvaluationResult::query()->where('evaluation_case_id', $case->id)->firstOrFail();
+        $this->assertNull($result->score);
+        $this->assertSame([
+            ['criterion' => 'Accuracy', 'outcome' => 'pass'],
+            ['criterion' => 'Citations', 'outcome' => 'not_applicable'],
+        ], $result->criterion_results);
+        $this->get(route('workspace.evaluations'))->assertOk()->assertSee('Accuracy: Pass')->assertSee('Citations: Not applicable')->assertSee('N/A');
+    }
+
+    public function test_evaluation_result_requires_one_outcome_for_each_case_criterion(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Evaluator']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'name' => 'Response quality', 'category' => 'Quality']);
+        $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Grounded answer', 'objective' => 'Review the answer', 'criteria' => ['Accuracy', 'Citations']]);
+
+        $this->actingAs($user)->from(route('workspace.evaluations'))->post(route('workspace.evaluation-results.store'), [
+            'evaluation_case_id' => $case->id,
+            'criterion_outcomes' => ['pass'],
+            'outcome' => 'pass',
+        ])->assertSessionHasErrors('criterion_outcomes');
+
+        $this->assertDatabaseCount('evaluation_runs', 0);
+        $this->assertDatabaseCount('evaluation_results', 0);
+    }
+
+    public function test_evaluation_result_rejects_outcomes_for_unknown_criterion_indexes(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Evaluator']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'name' => 'Response quality', 'category' => 'Quality']);
+        $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Grounded answer', 'objective' => 'Review the answer', 'criteria' => ['Accuracy']]);
+
+        $this->actingAs($user)->from(route('workspace.evaluations'))->post(route('workspace.evaluation-results.store'), [
+            'evaluation_case_id' => $case->id,
+            'criterion_outcomes' => ['0' => 'pass', '1' => 'fail'],
+            'outcome' => 'pass',
+        ])->assertSessionHasErrors('criterion_outcomes');
+
+        $this->assertDatabaseCount('evaluation_runs', 0);
+        $this->assertDatabaseCount('evaluation_results', 0);
     }
 
     public function test_evaluator_can_add_reusable_cases_without_changing_past_evaluation_evidence(): void

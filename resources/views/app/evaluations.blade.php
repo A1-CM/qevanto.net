@@ -33,7 +33,19 @@
         @else
             <form method="post" action="{{ route('workspace.evaluation-results.store') }}">
                 @csrf
-                <div class="field"><label for="case">Evaluation case</label><select id="case" name="evaluation_case_id" required>@foreach($evaluationCatalog as $suite)@foreach($suite->cases as $case)<option value="{{ $case->id }}">{{ $suite->name }} · {{ $case->name }}</option>@endforeach @endforeach</select></div>
+                @php($initialEvaluationCase = $evaluationCatalog->first()?->cases->first())
+                <div class="field"><label for="evaluation-case">Evaluation case</label><select id="evaluation-case" name="evaluation_case_id" required>@foreach($evaluationCatalog as $suite)@foreach($suite->cases as $case)<option value="{{ $case->id }}" data-criteria="{{ json_encode($case->criteria ?? []) }}">{{ $suite->name }} · {{ $case->name }}</option>@endforeach @endforeach</select></div>
+                <div data-evaluation-criteria-container>
+                    @if($initialEvaluationCase?->criteria)
+                        <fieldset class="field" style="border:0;padding:0;margin:0 0 12px">
+                            <legend style="font-size:12px;font-weight:600;margin-bottom:8px">Assessment criteria</legend>
+                            @foreach($initialEvaluationCase->criteria as $index => $criterion)
+                                <div class="field"><label for="criterion-outcome-{{ $index }}">{{ $criterion }}</label><select id="criterion-outcome-{{ $index }}" name="criterion_outcomes[{{ $index }}]" required><option value="">Choose an outcome</option><option value="pass">Pass</option><option value="fail">Fail</option><option value="needs_review">Needs review</option><option value="not_applicable">Not applicable</option></select></div>
+                            @endforeach
+                        </fieldset>
+                    @endif
+                </div>
+                <p style="font-size:10px;color:#87948c">Record an outcome for every criterion. The overall outcome and numeric score remain your team's decisions.</p>
                 <div class="field"><label for="run-name">Evaluation run label (optional)</label><input id="run-name" name="run_name" maxlength="120" placeholder="Release candidate · regression pass"></div>
                 <div class="field"><label for="execution">Execution record</label><select id="execution" name="execution_record_id"><option value="">No linked run</option>@foreach($executions as $execution)<option value="{{ $execution->id }}">{{ $execution->name }}</option>@endforeach</select></div>
                 <div class="field"><label for="agent">Agent under review</label><select id="agent" name="agent_profile_id"><option value="">No specific agent</option>@foreach($agents as $agent)<option value="{{ $agent->id }}">{{ $agent->name }}</option>@endforeach</select></div>
@@ -89,7 +101,9 @@
     <section class="panel">
         <h2>Recent recorded results</h2>
         @forelse($results as $result)
-            <div class="table-row"><div><strong>{{ $result->evaluationCase->name }}</strong><small>{{ $result->agent?->name ?? 'Agent not specified' }}{{ $result->agentVersion ? ' · v'.$result->agentVersion->version_number : ' · version not recorded' }} · {{ $result->run->evaluated_at?->format('M j, Y') }}</small></div><span>{{ ucfirst(str_replace('_', ' ', $result->outcome)) }}</span><span class="status-label">{{ $result->score === null ? 'N/A' : number_format((float) $result->score, 1) }}</span></div>
+            <div class="table-row"><div><strong>{{ $result->evaluationCase->name }}</strong><small>{{ $result->agent?->name ?? 'Agent not specified' }}{{ $result->agentVersion ? ' · v'.$result->agentVersion->version_number : ' · version not recorded' }} · {{ $result->run->evaluated_at?->format('M j, Y') }}</small>
+                @if($result->criterion_results)<small style="display:block;margin-top:5px">@foreach($result->criterion_results as $criterionResult){{ $criterionResult['criterion'] }}: {{ ucfirst(str_replace('_', ' ', $criterionResult['outcome'])) }}@if(! $loop->last) · @endif @endforeach</small>@endif
+            </div><span>{{ ucfirst(str_replace('_', ' ', $result->outcome)) }}</span><span class="status-label">{{ $result->score === null ? 'N/A' : number_format((float) $result->score, 1) }}</span></div>
         @empty
             <p>No results have been recorded. Missing data stays unscored.</p>
         @endforelse

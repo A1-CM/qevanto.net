@@ -566,10 +566,25 @@ class WorkspaceRecordsController extends Controller
             'score' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'outcome' => ['required', Rule::in(['pass', 'fail', 'needs_review', 'unscored'])],
             'notes' => ['nullable', 'string', 'max:4000'],
+            'criterion_outcomes' => ['sometimes', 'array', 'max:15'],
+            'criterion_outcomes.*' => ['required', Rule::in(['pass', 'fail', 'needs_review', 'not_applicable'])],
         ]);
         $evaluationCase = EvaluationCase::whereKey($data['evaluation_case_id'])
             ->whereIn('evaluation_suite_id', EvaluationSuite::where('workspace_id', $workspace->id)->select('id'))
             ->firstOrFail();
+        $criteria = $evaluationCase->criteria ?? [];
+        $criterionOutcomes = $data['criterion_outcomes'] ?? [];
+
+        if (array_keys($criterionOutcomes) !== array_keys($criteria)) {
+            throw ValidationException::withMessages(['criterion_outcomes' => 'Record an outcome for every criterion in the selected case.']);
+        }
+
+        $criterionResults = [];
+
+        foreach ($criteria as $index => $criterion) {
+            $criterionResults[] = ['criterion' => $criterion, 'outcome' => $criterionOutcomes[$index]];
+        }
+
         $agentVersion = isset($data['agent_version_id']) ? AgentVersion::findOrFail($data['agent_version_id']) : null;
 
         if ($agentVersion && isset($data['agent_profile_id']) && $agentVersion->agent_profile_id !== (int) $data['agent_profile_id']) {
@@ -578,7 +593,7 @@ class WorkspaceRecordsController extends Controller
 
         $agentProfileId = $agentVersion?->agent_profile_id ?? ($data['agent_profile_id'] ?? null);
 
-        DB::transaction(function () use ($data, $request, $workspace, $evaluationCase, $agentProfileId): void {
+        DB::transaction(function () use ($data, $request, $workspace, $evaluationCase, $agentProfileId, $criterionResults): void {
             $run = EvaluationRun::create([
                 'workspace_id' => $workspace->id,
                 'evaluation_suite_id' => $evaluationCase->evaluation_suite_id,
@@ -597,8 +612,9 @@ class WorkspaceRecordsController extends Controller
                 'score' => $data['score'] ?? null,
                 'outcome' => $data['outcome'],
                 'notes' => $data['notes'] ?? null,
+                'criterion_results' => $criterionResults,
             ]);
-            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'evaluation.recorded', 'subject_type' => EvaluationRun::class, 'subject_id' => $run->id, 'details' => ['outcome' => $data['outcome'], 'score' => $data['score'] ?? null, 'evaluation_case' => $evaluationCase->name]]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'evaluation.recorded', 'subject_type' => EvaluationRun::class, 'subject_id' => $run->id, 'details' => ['outcome' => $data['outcome'], 'score' => $data['score'] ?? null, 'evaluation_case' => $evaluationCase->name, 'criterion_count' => count($criterionResults)]]);
         });
 
         return back()->with('status', 'Evaluation result recorded.');

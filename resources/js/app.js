@@ -109,6 +109,70 @@ document.querySelectorAll('[data-chat-suggestion]').forEach((button) => {
     button.addEventListener('click', () => sendChatMessage(button.dataset.chatSuggestion ?? ''));
 });
 
+const evaluationCaseSelect = document.querySelector('#evaluation-case');
+const evaluationCriteriaContainer = document.querySelector('[data-evaluation-criteria-container]');
+const criterionOutcomes = [
+    ['pass', 'Pass'],
+    ['fail', 'Fail'],
+    ['needs_review', 'Needs review'],
+    ['not_applicable', 'Not applicable'],
+];
+
+const renderEvaluationCriteria = () => {
+    if (!evaluationCaseSelect || !evaluationCriteriaContainer) {
+        return;
+    }
+
+    let criteria = [];
+
+    try {
+        criteria = JSON.parse(evaluationCaseSelect.selectedOptions[0]?.dataset.criteria ?? '[]');
+    } catch {
+        criteria = [];
+    }
+
+    evaluationCriteriaContainer.replaceChildren();
+    if (!Array.isArray(criteria) || criteria.length === 0) {
+        return;
+    }
+
+    const fieldset = document.createElement('fieldset');
+    fieldset.className = 'field';
+    fieldset.style.border = '0';
+    fieldset.style.padding = '0';
+    fieldset.style.margin = '0 0 12px';
+
+    const legend = document.createElement('legend');
+    legend.textContent = 'Assessment criteria';
+    legend.style.fontSize = '12px';
+    legend.style.fontWeight = '600';
+    legend.style.marginBottom = '8px';
+    fieldset.append(legend);
+
+    criteria.forEach((criterion, index) => {
+        const field = document.createElement('div');
+        field.className = 'field';
+
+        const label = document.createElement('label');
+        label.htmlFor = `criterion-outcome-${index}`;
+        label.textContent = criterion;
+
+        const select = document.createElement('select');
+        select.id = `criterion-outcome-${index}`;
+        select.name = `criterion_outcomes[${index}]`;
+        select.required = true;
+        select.add(new Option('Choose an outcome', ''));
+        criterionOutcomes.forEach(([value, text]) => select.add(new Option(text, value)));
+
+        field.append(label, select);
+        fieldset.append(field);
+    });
+
+    evaluationCriteriaContainer.append(fieldset);
+};
+
+evaluationCaseSelect?.addEventListener('change', renderEvaluationCriteria);
+
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && chatPanel?.classList.contains('open')) {
         closeChat();
