@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\WorkspaceInvitationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkspaceInvitation extends Model
 {
@@ -16,5 +17,10 @@ class WorkspaceInvitation extends Model
     protected function casts(): array
     {
         return ['expires_at' => 'datetime', 'accepted_at' => 'datetime'];
+    }
+
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
     }
 }

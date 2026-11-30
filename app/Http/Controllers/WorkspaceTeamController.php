@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
+use App\Notifications\WorkspaceInvitationNotification;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class WorkspaceTeamController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $workspace = $this->workspace($request->user());
+
+        return view('app.team', [
+            'workspace' => $workspace,
+            'members' => $workspace->members()->orderBy('name')->get(),
+            'invitations' => WorkspaceInvitation::where('workspace_id', $workspace->id)->whereNull('accepted_at')->where('expires_at', '>', now())->latest()->get(),
+        ]);
+    }
+
+    public function invite(Request $request): RedirectResponse
+    {
+        $workspace = $this->workspace($request->user());
+        $this->authorizeManager($request->user(), $workspace);
+        $data = $request->validate([
+            'email' => ['required', 'email', 'lowercase', 'max:255'],
+            'role' => ['required', Rule::in(['Admin', 'AI Engineer', 'Workflow Manager', 'Evaluator', 'Viewer'])],
+        ]);
+
+        abort_if($workspace->members()->where('email', $data['email'])->exists(), 422, 'This person is already a workspace member.');
+
+        $invitation = WorkspaceInvitation::create([
+            'workspace_id' => $workspace->id,
+            'invited_by' => $request->user()->id,
+            'email' => $data['email'],
+            'role' => $data['role'],
+            'token' => Str::random(64),
+            'expires_at' => now()->addDays(7),
+        ]);
+
+        Notification::route('mail', $invitation->email)->notify(new WorkspaceInvitationNotification($invitation));
+
+        return back()->with('status', 'Invitation sent to '.$invitation->email.'.');
+    }
+
+    public function updateRole(Request $request, User $member): RedirectResponse
+    {
+        $workspace = $this->workspace($request->user());
+        $this->authorizeManager($request->user(), $workspace);
+        $data = $request->validate(['role' => ['required', Rule::in(['Admin', 'AI Engineer', 'Workflow Manager', 'Evaluator', 'Viewer'])]]);
+        $membership = $workspace->members()->whereKey($member->id)->first();
+
+        abort_unless($membership && $membership->pivot->role !== 'Owner', 404);
+        abort_if($member->is($request->user()), 422, 'You cannot change your own role.');
+
+        $workspace->members()->updateExistingPivot($member->id, ['role' => $data['role']]);
+
+        return back()->with('status', 'Workspace role updated.');
+    }
+
+    public function accept(Request $request, string $token): RedirectResponse
+    {
+        $invitation = WorkspaceInvitation::where('token', $token)->whereNull('accepted_at')->where('expires_at', '>', now())->firstOrFail();
+
+        abort_unless(Str::lower($request->user()->email) === Str::lower($invitation->email), 403, 'Sign in with the email address that received this invitation.');
+
+        $invitation->workspace->members()->syncWithoutDetaching([$request->user()->id => ['role' => $invitation->role]]);
+        $invitation->forceFill(['accepted_at' => now()])->save();
+        $request->user()->update(['current_workspace_id' => $invitation->workspace_id]);
+
+        return redirect()->route('dashboard')->with('status', 'You joined '.$invitation->workspace->name.'.');
+    }
+
+    private function workspace(User $user): Workspace
+    {
+        $workspace = $user->currentWorkspace;
+
+        abort_unless($workspace && $user->workspaces()->whereKey($workspace->id)->exists(), 404);
+
+        return $workspace;
+    }
+
+    private function authorizeManager(User $user, Workspace $workspace): void
+    {
+        $role = $workspace->members()->whereKey($user->id)->first()?->pivot->role;
+
+        abort_unless(in_array($role, ['Owner', 'Admin'], true), 403);
+    }
+}

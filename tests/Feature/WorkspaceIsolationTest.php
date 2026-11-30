@@ -6,6 +6,7 @@ use App\Models\AgentProfile;
 use App\Models\ExecutionRecord;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -119,5 +120,56 @@ class WorkspaceIsolationTest extends TestCase
 
         $response->assertSessionHasErrors('tasks.0.agent_profile_id');
         $this->assertDatabaseMissing('workflow_definitions', ['workspace_id' => $workspace->id, 'name' => 'Restricted workflow']);
+    }
+
+    public function test_owner_can_invite_a_teammate_with_a_limited_role(): void
+    {
+        Notification::fake();
+        $owner = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($owner, ['role' => 'Owner']);
+        $owner->update(['current_workspace_id' => $workspace->id]);
+
+        $response = $this->actingAs($owner)->post(route('workspace.invite'), [
+            'email' => 'reviewer@example.test',
+            'role' => 'Evaluator',
+        ]);
+
+        $response->assertSessionHas('status', 'Invitation sent to reviewer@example.test.');
+        $this->assertDatabaseHas('workspace_invitations', [
+            'workspace_id' => $workspace->id,
+            'email' => 'reviewer@example.test',
+            'role' => 'Evaluator',
+        ]);
+    }
+
+    public function test_registration_joins_a_pending_invited_workspace_instead_of_creating_another(): void
+    {
+        Notification::fake();
+        $workspace = Workspace::factory()->create();
+        $owner = User::factory()->create();
+        $workspace->members()->attach($owner, ['role' => 'Owner']);
+        $invitation = WorkspaceInvitation::create([
+            'workspace_id' => $workspace->id,
+            'invited_by' => $owner->id,
+            'email' => 'invitee@example.test',
+            'role' => 'Evaluator',
+            'token' => str_repeat('a', 64),
+            'expires_at' => now()->addDays(7),
+        ]);
+
+        $response = $this->post(route('register.store'), [
+            'name' => 'Invited Evaluator',
+            'email' => $invitation->email,
+            'password' => 'Strong-password-123',
+            'password_confirmation' => 'Strong-password-123',
+        ]);
+
+        $user = User::where('email', $invitation->email)->firstOrFail();
+        $response->assertRedirect(route('verification.notice'));
+        $this->assertSame($workspace->id, $user->current_workspace_id);
+        $this->assertDatabaseHas('workspace_members', ['workspace_id' => $workspace->id, 'user_id' => $user->id, 'role' => 'Evaluator']);
+        $this->assertDatabaseMissing('subscriptions', ['workspace_id' => $workspace->id]);
+        $this->assertNotNull($invitation->fresh()->accepted_at);
     }
 }

@@ -6,6 +6,8 @@ use App\Models\AgentProfile;
 use App\Models\AgentVersion;
 use App\Models\AuditLog;
 use App\Models\EvaluationCase;
+use App\Models\EvaluationResult;
+use App\Models\EvaluationRun;
 use App\Models\EvaluationSuite;
 use App\Models\ExecutionRecord;
 use App\Models\ExecutionTask;
@@ -193,7 +195,29 @@ class WorkspaceRecordsController extends Controller
     {
         $workspace = $this->workspace($request->user());
 
-        return view('app.evaluations', ['workspace' => $workspace, 'suites' => EvaluationSuite::where('workspace_id', $workspace->id)->withCount('cases')->latest()->paginate(15)]);
+        $suites = EvaluationSuite::where('workspace_id', $workspace->id)->with('cases')->withCount('cases')->latest()->paginate(15);
+        $results = EvaluationResult::whereHas('run', fn ($query) => $query->where('workspace_id', $workspace->id))
+            ->with(['evaluationCase', 'agent', 'run'])
+            ->latest()
+            ->limit(8)
+            ->get();
+        $comparisons = EvaluationResult::query()
+            ->selectRaw('agent_profiles.name as agent_name, AVG(evaluation_results.score) as average_score, COUNT(*) as result_count')
+            ->join('evaluation_runs', 'evaluation_runs.id', '=', 'evaluation_results.evaluation_run_id')
+            ->leftJoin('agent_profiles', 'agent_profiles.id', '=', 'evaluation_results.agent_profile_id')
+            ->where('evaluation_runs.workspace_id', $workspace->id)
+            ->whereNotNull('evaluation_results.score')
+            ->groupBy('agent_profiles.id', 'agent_profiles.name')
+            ->get();
+
+        return view('app.evaluations', [
+            'workspace' => $workspace,
+            'suites' => $suites,
+            'results' => $results,
+            'comparisons' => $comparisons,
+            'executions' => ExecutionRecord::where('workspace_id', $workspace->id)->latest()->limit(100)->get(),
+            'agents' => AgentProfile::where('workspace_id', $workspace->id)->orderBy('name')->get(),
+        ]);
     }
 
     public function storeEvaluation(Request $request): RedirectResponse
@@ -231,6 +255,46 @@ class WorkspaceRecordsController extends Controller
         });
 
         return back()->with('status', 'Evaluation suite and first case saved.');
+    }
+
+    public function storeEvaluationResult(Request $request): RedirectResponse
+    {
+        $workspace = $this->workspace($request->user());
+        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'Evaluator']);
+        $data = $request->validate([
+            'evaluation_case_id' => ['required', 'integer', Rule::exists('evaluation_cases', 'id')->whereIn('evaluation_suite_id', EvaluationSuite::where('workspace_id', $workspace->id)->select('id'))],
+            'execution_record_id' => ['nullable', 'integer', Rule::exists('execution_records', 'id')->where('workspace_id', $workspace->id)],
+            'agent_profile_id' => ['nullable', 'integer', Rule::exists('agent_profiles', 'id')->where('workspace_id', $workspace->id)],
+            'score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'outcome' => ['required', Rule::in(['pass', 'fail', 'needs_review', 'unscored'])],
+            'notes' => ['nullable', 'string', 'max:4000'],
+        ]);
+        $evaluationCase = EvaluationCase::whereKey($data['evaluation_case_id'])
+            ->whereIn('evaluation_suite_id', EvaluationSuite::where('workspace_id', $workspace->id)->select('id'))
+            ->firstOrFail();
+
+        DB::transaction(function () use ($data, $request, $workspace, $evaluationCase): void {
+            $run = EvaluationRun::create([
+                'workspace_id' => $workspace->id,
+                'evaluation_suite_id' => $evaluationCase->evaluation_suite_id,
+                'execution_record_id' => $data['execution_record_id'] ?? null,
+                'recorded_by' => $request->user()->id,
+                'status' => 'recorded',
+                'source' => 'manual',
+                'evaluated_at' => now(),
+            ]);
+            EvaluationResult::create([
+                'evaluation_run_id' => $run->id,
+                'evaluation_case_id' => $evaluationCase->id,
+                'agent_profile_id' => $data['agent_profile_id'] ?? null,
+                'score' => $data['score'] ?? null,
+                'outcome' => $data['outcome'],
+                'notes' => $data['notes'] ?? null,
+            ]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'evaluation.recorded', 'subject_type' => EvaluationRun::class, 'subject_id' => $run->id]);
+        });
+
+        return back()->with('status', 'Evaluation result recorded.');
     }
 
     private function workspace(User $user): Workspace

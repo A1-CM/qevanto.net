@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,13 +38,25 @@ class RegisteredUserController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
             ]);
-            $workspace = Workspace::create([
-                'name' => $validated['name'].'’s workspace',
-                'slug' => Str::slug($validated['name']).'-'.Str::lower(Str::random(6)),
-            ]);
-            $workspace->members()->attach($user, ['role' => 'Owner']);
+            $invitation = WorkspaceInvitation::with('workspace')
+                ->where('email', $validated['email'])
+                ->whereNull('accepted_at')
+                ->where('expires_at', '>', now())
+                ->first();
+
+            if ($invitation) {
+                $workspace = $invitation->workspace;
+                $workspace->members()->attach($user, ['role' => $invitation->role]);
+                $invitation->forceFill(['accepted_at' => now()])->save();
+            } else {
+                $workspace = Workspace::create([
+                    'name' => $validated['name'].'’s workspace',
+                    'slug' => Str::slug($validated['name']).'-'.Str::lower(Str::random(6)),
+                ]);
+                $workspace->members()->attach($user, ['role' => 'Owner']);
+                Subscription::create(['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'trialing']);
+            }
             $user->update(['current_workspace_id' => $workspace->id]);
-            Subscription::create(['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'trialing']);
 
             return [$user, $workspace];
         });
