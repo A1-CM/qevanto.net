@@ -4,6 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\AgentProfile;
 use App\Models\AgentVersion;
+use App\Models\EvaluationCase;
+use App\Models\EvaluationResult;
+use App\Models\EvaluationRun;
+use App\Models\EvaluationSuite;
 use App\Models\ExecutionRecord;
 use App\Models\ExecutionTask;
 use App\Models\Issue;
@@ -69,6 +73,35 @@ class WorkspaceIsolationTest extends TestCase
         $response = $this->actingAs($user)->get(route('dashboard'));
 
         $response->assertForbidden();
+    }
+
+    public function test_dashboard_evaluation_summary_uses_only_scored_results_from_the_current_workspace(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $otherWorkspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Evaluator']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+
+        $suite = EvaluationSuite::create(['workspace_id' => $workspace->id, 'name' => 'Response quality', 'category' => 'Quality']);
+        $case = EvaluationCase::create(['evaluation_suite_id' => $suite->id, 'name' => 'Source coverage', 'objective' => 'Check citations', 'criteria' => ['Coverage']]);
+        $run = EvaluationRun::create(['workspace_id' => $workspace->id, 'evaluation_suite_id' => $suite->id, 'name' => 'Run one', 'source' => 'manual']);
+        EvaluationResult::create(['evaluation_run_id' => $run->id, 'evaluation_case_id' => $case->id, 'score' => 82.5, 'outcome' => 'pass']);
+        EvaluationResult::create(['evaluation_run_id' => $run->id, 'evaluation_case_id' => $case->id, 'score' => null, 'outcome' => 'unscored']);
+
+        $otherSuite = EvaluationSuite::create(['workspace_id' => $otherWorkspace->id, 'name' => 'Private suite', 'category' => 'Quality']);
+        $otherCase = EvaluationCase::create(['evaluation_suite_id' => $otherSuite->id, 'name' => 'Private evaluation', 'objective' => 'Private', 'criteria' => []]);
+        $otherRun = EvaluationRun::create(['workspace_id' => $otherWorkspace->id, 'evaluation_suite_id' => $otherSuite->id, 'name' => 'Private run', 'source' => 'manual']);
+        EvaluationResult::create(['evaluation_run_id' => $otherRun->id, 'evaluation_case_id' => $otherCase->id, 'score' => 100, 'outcome' => 'pass']);
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertViewHas('scoredEvaluationCount', 1)
+            ->assertViewHas('averageEvaluationScore', fn ($score): bool => (float) $score === 82.5)
+            ->assertSee('82.5 / 100')
+            ->assertSee('Source coverage')
+            ->assertDontSee('Private evaluation');
     }
 
     public function test_owner_can_create_an_agent_profile_and_its_first_version(): void
