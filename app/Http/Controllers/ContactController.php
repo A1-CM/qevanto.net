@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContactSubmission;
+use App\TurnstileVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ContactController extends Controller
@@ -15,9 +17,9 @@ class ContactController extends Controller
         return view('marketing.contact');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, TurnstileVerifier $turnstile): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255'],
             'company' => ['nullable', 'string', 'max:160'],
@@ -26,11 +28,23 @@ class ContactController extends Controller
             'website' => ['nullable', 'max:0'],
         ]);
 
+        if (! $turnstile->isConfigured() && app()->environment('production')) {
+            abort(503, 'Contact verification is not configured. Please try again later.');
+        }
+
+        if ($turnstile->isConfigured()) {
+            $token = $request->validate(['cf-turnstile-response' => ['required', 'string', 'max:2048']])['cf-turnstile-response'];
+
+            if (! $turnstile->verify($token, $request->ip())) {
+                throw ValidationException::withMessages(['cf-turnstile-response' => 'Please complete the human verification and try again.']);
+            }
+        }
+
         $key = 'contact:'.$request->ip();
         abort_if(RateLimiter::tooManyAttempts($key, 3), 429, 'Please wait before sending another message.');
         RateLimiter::hit($key, 3600);
 
-        ContactSubmission::create($request->only(['name', 'email', 'company', 'topic', 'message']));
+        ContactSubmission::create(collect($validated)->only(['name', 'email', 'company', 'topic', 'message'])->all());
 
         return back()->with('status', 'Thanks for reaching out. Your message is in our queue.');
     }

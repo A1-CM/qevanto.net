@@ -18,8 +18,93 @@ document.querySelector('[data-cookie-settings]')?.addEventListener('click', (eve
     banner?.classList.add('show');
 });
 
-document.querySelector('#chat-launch')?.addEventListener('click', () => {
-    document.querySelector('#chat-panel')?.classList.toggle('open');
+const chatLaunch = document.querySelector('#chat-launch');
+const chatPanel = document.querySelector('#chat-panel');
+const chatClose = document.querySelector('#chat-close');
+const chatForm = document.querySelector('#chat-form');
+const chatInput = document.querySelector('#chat-message');
+const chatMessages = document.querySelector('#chat-messages');
+const chatSendButton = chatForm?.querySelector('button[type="submit"]');
+
+const openChat = () => {
+    chatPanel?.classList.add('open');
+    chatLaunch?.setAttribute('aria-expanded', 'true');
+    chatInput?.focus();
+};
+
+const closeChat = () => {
+    chatPanel?.classList.remove('open');
+    chatLaunch?.setAttribute('aria-expanded', 'false');
+    chatLaunch?.focus();
+};
+
+chatLaunch?.addEventListener('click', () => {
+    chatPanel?.classList.contains('open') ? closeChat() : openChat();
+});
+chatClose?.addEventListener('click', closeChat);
+
+const appendChatMessage = (message, sender) => {
+    const bubble = document.createElement('p');
+    bubble.className = `chat-bubble chat-bubble-${sender}`;
+    bubble.textContent = message;
+    chatMessages?.append(bubble);
+    if (chatMessages) {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    return bubble;
+};
+
+const sendChatMessage = async (message) => {
+    const question = message.trim();
+    if (!question || !chatPanel || !chatMessages || !chatSendButton) {
+        return;
+    }
+
+    appendChatMessage(question, 'user');
+    if (chatInput) {
+        chatInput.value = '';
+    }
+    chatSendButton.disabled = true;
+    const pendingBubble = appendChatMessage('Thinking…', 'assistant');
+
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+        const response = await fetch(chatPanel.dataset.endpoint, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken ?? '',
+            },
+            body: JSON.stringify({ message: question }),
+        });
+        const result = await response.json();
+        if (!response.ok || typeof result.answer !== 'string') {
+            throw new Error('Assistant request failed');
+        }
+        pendingBubble.textContent = result.answer;
+    } catch {
+        pendingBubble.textContent = 'I could not answer just now. Please use the Contact page and the Qevanto team can help.';
+    } finally {
+        chatSendButton.disabled = false;
+        chatInput?.focus();
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+};
+
+chatForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    sendChatMessage(chatInput?.value ?? '');
+});
+
+document.querySelectorAll('[data-chat-suggestion]').forEach((button) => {
+    button.addEventListener('click', () => sendChatMessage(button.dataset.chatSuggestion ?? ''));
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && chatPanel?.classList.contains('open')) {
+        closeChat();
+    }
 });
 
 const recordSource = document.querySelector('#source');

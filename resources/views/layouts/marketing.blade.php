@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="{{ $description ?? 'A clear operating record for teams building and evaluating AI agents.' }}">
     <title>{{ $title ?? 'Qevanto — AI operations, made legible' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -30,7 +30,7 @@
     <strong>Your privacy choices</strong><p>Essential storage keeps sign-in and security working. Optional analytics stay off unless you allow them.</p>
     <div class="consent-actions"><button class="button button-dark button-sm" data-consent="essential">Essential only</button><button class="button button-light button-sm" data-consent="all">Allow analytics</button></div>
 </aside>
-<button class="chat-launch" id="chat-launch" aria-label="Open Qevanto help">✳</button>
-<section class="chat-panel" id="chat-panel" aria-label="Qevanto product guide"><div class="chat-head">Qevanto guide <span style="float:right">Here to help</span></div><div class="chat-body"><p>Hi! I can point you to the right part of Qevanto. What would you like to explore?</p><a href="{{ route('product') }}">How does agent operations work?</a><a href="{{ route('pricing') }}">Plans and early access</a><a href="{{ route('use-cases') }}">Who is Qevanto for?</a><a href="{{ route('contact') }}">Talk to the team</a></div></section>
+<button class="chat-launch" id="chat-launch" aria-label="Open Qevanto assistant"><span class="brand-mark" aria-hidden="true">q</span></button>
+<section class="chat-panel" id="chat-panel" aria-label="Qevanto product assistant" data-endpoint="{{ route('assistant.chat') }}"><div class="chat-head"><span class="brand-mark" aria-hidden="true">q</span> Qevanto assistant <button type="button" id="chat-close" aria-label="Close assistant">×</button></div><div class="chat-body"><div class="chat-messages" id="chat-messages" aria-live="polite"><p class="chat-bubble chat-bubble-assistant">Hi! Ask me about Qevanto’s product, workflow, or early access.</p><div class="chat-suggestions"><button type="button" data-chat-suggestion="What does Qevanto do?">What does Qevanto do?</button><button type="button" data-chat-suggestion="Does Qevanto run AI agents?">Does it run agents?</button><button type="button" data-chat-suggestion="How can I learn about pricing?">Pricing and access</button></div></div><form id="chat-form"><label class="visually-hidden" for="chat-message">Ask about Qevanto</label><textarea id="chat-message" maxlength="1000" rows="2" placeholder="Ask a question…" required></textarea><button class="button button-dark button-sm" type="submit">Send</button></form><p class="chat-privacy">Public product assistant. Don’t share passwords or workspace data. When enabled, questions are sent to Groq.</p></div></section>
 </body>
 </html>
