@@ -22,10 +22,29 @@ Required production secrets:
 
 - `CPANEL_API_TOKEN`
 - `MAIL_HOST`
+- `APP_ENV_EXTRA` with the Qevanto application settings listed below
+
+Additional secrets for production sign-in, contact protection, and the assistant are supplied through `APP_ENV_EXTRA`:
+
+```dotenv
+QEVANTO_ADMIN_EMAILS=admin@example.com
+QEVANTO_CONTACT_TO_EMAIL=team@example.com
+QEVANTO_CONTACT_RETENTION_DAYS=180
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=https://qevanto.net/auth/google/callback
+TURNSTILE_SITE_KEY=...
+TURNSTILE_SECRET_KEY=...
+GROQ_API_KEY=...
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+`QEVANTO_ADMIN_EMAILS` controls protected site content administration. Contact requests go to `QEVANTO_CONTACT_TO_EMAIL`, falling back to the first configured admin email. Contact submissions are pruned after the configured number of days (180 by default). Turnstile must be configured for production contact submissions. Google credentials enable Google sign-in; Groq enables the public product assistant.
+
+The retention command is registered with Laravel's scheduler. Configure a cPanel cron job to invoke `schedule:run` every minute using the active PHP 8.4 release path; verify the path against the active release after deployment.
 
 Optional production secrets:
 
-- `APP_ENV_EXTRA` for additional single-line Laravel environment values
 - `TOOLKIT_READ_TOKEN` if the `A1-CM/.github` repository is private and the default Actions token cannot read it
 
 Production variables:
@@ -41,4 +60,4 @@ Production variables:
 - `CPANEL_HEALTH_PATH` (optional; defaults to `/up`)
 - `CPANEL_ALLOW_INDEX_REPLACE` (optional; defaults to `false`)
 
-The deployment workflow builds assets, installs production Composer dependencies, and deploys through a pinned A1-CM toolkit revision. Use the `Roll back Qevanto on cPanel` workflow to restore one of the retained releases.
+The deployment workflow builds assets, installs production Composer dependencies, and deploys through a pinned A1-CM toolkit revision. The toolkit runs forced Laravel migrations before activating the release. Use the `Roll back Qevanto on cPanel` workflow to restore one of the retained releases.
