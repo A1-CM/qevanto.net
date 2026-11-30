@@ -76,6 +76,35 @@ class WorkspaceIsolationTest extends TestCase
         $response->assertSee('Your first run starts with a record.');
     }
 
+    public function test_dashboard_shows_recent_agent_versions_and_workspace_workflow_status_counts(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $otherWorkspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Owner']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $agent = AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Research agent']);
+        AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 3, 'configuration' => ['sources' => 'approved'], 'change_summary' => 'Added source checks']);
+        $privateAgent = AgentProfile::factory()->create(['workspace_id' => $otherWorkspace->id, 'name' => 'Private agent']);
+        AgentVersion::create(['agent_profile_id' => $privateAgent->id, 'version_number' => 9, 'configuration' => [], 'change_summary' => 'Private change']);
+        WorkflowDefinition::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Research flow', 'status' => 'active']);
+        WorkflowDefinition::factory()->create(['workspace_id' => $workspace->id, 'status' => 'draft']);
+        WorkflowDefinition::factory()->create(['workspace_id' => $otherWorkspace->id, 'status' => 'active']);
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertSee('Agent configuration changes')
+            ->assertSee('Research agent · v3')
+            ->assertSee('Added source checks')
+            ->assertSee('Workflow status · 2')
+            ->assertSee('Active definitions')
+            ->assertSee('Draft definitions')
+            ->assertDontSee('Private agent')
+            ->assertDontSee('Private change');
+        $response->assertViewHas('workflowStatusCounts', fn ($counts): bool => $counts->sum('status_count') === 2);
+    }
+
     public function test_dashboard_refuses_a_current_workspace_the_user_does_not_belong_to(): void
     {
         $user = User::factory()->create();

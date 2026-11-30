@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AgentProfile;
+use App\Models\AgentVersion;
 use App\Models\AuditLog;
 use App\Models\EvaluationCase;
 use App\Models\EvaluationResult;
@@ -29,6 +30,11 @@ class DashboardController extends Controller
             ->first();
         $agentCount = AgentProfile::where('workspace_id', $workspace->id)->count();
         $workflowCount = WorkflowDefinition::where('workspace_id', $workspace->id)->count();
+        $workflowStatusCounts = WorkflowDefinition::where('workspace_id', $workspace->id)
+            ->selectRaw('status, COUNT(*) as status_count')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get();
         $runCount = ExecutionRecord::where('workspace_id', $workspace->id)->count();
         $evaluationCaseCount = EvaluationCase::whereHas('suite', fn ($query) => $query->where('workspace_id', $workspace->id))->count();
         $evaluationResultCount = (clone $evaluationResults)->count();
@@ -53,7 +59,13 @@ class DashboardController extends Controller
         return view('app.dashboard', [
             'workspace' => $workspace,
             'agentCount' => $agentCount,
+            'recentAgentVersions' => AgentVersion::whereHas('agent', fn ($query) => $query->where('workspace_id', $workspace->id))
+                ->with(['agent:id,name,workspace_id'])
+                ->latest()
+                ->limit(5)
+                ->get(),
             'workflowCount' => $workflowCount,
+            'workflowStatusCounts' => $workflowStatusCounts,
             'runCount' => $runCount,
             'setupSteps' => $setupSteps,
             'completedSetupSteps' => $completedSetupSteps,

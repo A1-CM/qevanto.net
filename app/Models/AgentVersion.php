@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\AgentVersionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AgentVersion extends Model
 {
@@ -16,5 +17,10 @@ class AgentVersion extends Model
     protected function casts(): array
     {
         return ['configuration' => 'array'];
+    }
+
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(AgentProfile::class, 'agent_profile_id');
     }
 }
