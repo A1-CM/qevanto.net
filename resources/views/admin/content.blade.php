@@ -26,9 +26,9 @@
         <h2>Posts · {{ $posts->count() }}</h2>
         @forelse($posts as $post)
             <article style="padding:14px 0;border-top:1px solid #eee5de">
-                <div><strong>{{ $post->title }}</strong><small style="display:block;color:#817982;margin-top:4px">/blog/{{ $post->slug }} · {{ $post->author?->name ?? 'Qevanto' }} · {{ ucfirst($post->status) }}</small></div>
+                <div><strong>{{ $post->title }}</strong><small style="display:block;color:#706773;margin-top:4px">/blog/{{ $post->slug }} · {{ $post->author?->name ?? 'Qevanto' }} · {{ ucfirst($post->status) }}</small></div>
                 <details style="margin-top:10px">
-                    <summary style="font-size:10px;color:#bf452e;cursor:pointer">Edit post and SEO details</summary>
+                    <summary style="font-size:10px;color:#b53c29;cursor:pointer">Edit post and SEO details</summary>
                     <form method="post" action="{{ route('admin.content.posts.status', $post) }}" style="padding-top:8px">
                         @csrf @method('PATCH')
                         <div class="field"><label>Title</label><input name="title" value="{{ $post->title }}" required></div>

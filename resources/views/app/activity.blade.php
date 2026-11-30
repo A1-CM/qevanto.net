@@ -29,5 +29,5 @@
     @endforelse
     {{ $activities->links() }}
 </section>
-<p style="font-size:10px;color:#807782;margin-top:18px">Activity history is limited to this workspace. It records actions and context; evaluation scores do not change product records automatically.</p>
+<p style="font-size:10px;color:#706773;margin-top:18px">Activity history is limited to this workspace. It records actions and context; evaluation scores do not change product records automatically.</p>
 @endsection
