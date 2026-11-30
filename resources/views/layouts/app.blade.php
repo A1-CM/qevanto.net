@@ -1,4 +1,74 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ $title ?? 'Workspace — Qevanto' }}</title>@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
-<body><div class="app-frame"><aside class="app-sidebar"><a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark">q</span>qevanto</a><span class="sidebar-label">Workspace</span><nav><a href="{{ route('dashboard') }}">◫ &nbsp; Overview</a><a @class(['active' => request()->routeIs('workspace.agents*')]) href="{{ route('workspace.agents') }}">⌘ &nbsp; Agents</a><a @class(['active' => request()->routeIs('workspace.workflows*')]) href="{{ route('workspace.workflows') }}">⌁ &nbsp; Workflows</a><a @class(['active' => request()->routeIs('workspace.executions*')]) href="{{ route('workspace.executions') }}">◉ &nbsp; Execution records</a><a @class(['active' => request()->routeIs('workspace.evaluations*')]) href="{{ route('workspace.evaluations') }}">✳ &nbsp; Evaluations</a><a href="{{ route('workspace.issues') }}">↗ &nbsp; Issues</a></nav><span class="sidebar-label">Manage</span><nav><a @class(['active' => request()->routeIs('workspace.team')]) href="{{ route('workspace.team') }}">♧ &nbsp; Team & access</a><a href="{{ route('dashboard') }}#activity">◇ &nbsp; Activity log</a>@if(auth()->user()->isSiteAdmin())<a href="{{ route('admin.content.index') }}">✎ </a></nav><div class="sidebar-bottom">nbsp; Site content</a>@endif</nav><div class="sidebar-bottom">{{ auth()->user()->name }}<div style="color:#91a99a;margin-top:4px">{{ auth()->user()->currentWorkspace?->name }}</div><form method="post" action="{{ route('logout') }}" style="margin-top:14px">@csrf<button style="background:none;border:0;color:#c6d7ca;padding:0;font:inherit;cursor:pointer">Sign out</button></form></div></aside>
-<div class="app-main"><div class="app-topbar"><a class="brand" href="{{ route('home') }}" style="font-size:12px">← Qevanto</a>@if(auth()->user()->workspaces()->count() > 1)<form method="post" action="{{ route('workspace.switch') }}">@csrf<select name="workspace_id" aria-label="Switch workspace" onchange="this.form.submit()">@foreach(auth()->user()->workspaces as $workspace)<option value="{{ $workspace->id }}" @selected(auth()->user()->current_workspace_id === $workspace->id)>{{ $workspace->name }}</option>@endforeach</select></form>@else<span class="status-label">{{ ucfirst(auth()->user()->currentWorkspace?->plan ?? 'starter') }} workspace</span>@endif</div><main class="app-main-content">@if(session('status'))<div class="alert">{{ session('status') }}</div>@endif @yield('app-content')</main></div></div></body></html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title ?? 'Workspace — Qevanto' }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body>
+    <div class="app-frame">
+        <aside class="app-sidebar" aria-label="Workspace sidebar">
+            <a class="brand" href="{{ route('dashboard') }}"><span class="brand-mark">q</span>qevanto</a>
+            <span class="sidebar-label">Workspace</span>
+            <nav aria-label="Workspace navigation">
+                <a @class(['active' => request()->routeIs('dashboard')]) href="{{ route('dashboard') }}">◫ &nbsp; Overview</a>
+                <a @class(['active' => request()->routeIs('workspace.agents*')]) href="{{ route('workspace.agents') }}">⌘ &nbsp; Agents</a>
+                <a @class(['active' => request()->routeIs('workspace.workflows*')]) href="{{ route('workspace.workflows') }}">⌁ &nbsp; Workflows</a>
+                <a @class(['active' => request()->routeIs('workspace.executions*')]) href="{{ route('workspace.executions') }}">◉ &nbsp; Execution records</a>
+                <a @class(['active' => request()->routeIs('workspace.evaluations*')]) href="{{ route('workspace.evaluations') }}">✳ &nbsp; Evaluations</a>
+                <a @class(['active' => request()->routeIs('workspace.issues*')]) href="{{ route('workspace.issues') }}">↗ &nbsp; Issues</a>
+            </nav>
+            <span class="sidebar-label">Manage</span>
+            <nav aria-label="Workspace management">
+                <a @class(['active' => request()->routeIs('workspace.team*')]) href="{{ route('workspace.team') }}">♧ &nbsp; Team & access</a>
+                <a href="{{ route('dashboard') }}#activity">◇ &nbsp; Activity log</a>
+                @if(auth()->user()->isSiteAdmin())
+                    <a @class(['active' => request()->routeIs('admin.content.*')]) href="{{ route('admin.content.index') }}">✎ &nbsp; Site content</a>
+                @endif
+            </nav>
+            <div class="sidebar-bottom">
+                {{ auth()->user()->name }}
+                <div style="color:#91a99a;margin-top:4px">{{ auth()->user()->currentWorkspace?->name }}</div>
+                <form method="post" action="{{ route('logout') }}" style="margin-top:14px">
+                    @csrf
+                    <button style="background:none;border:0;color:#c6d7ca;padding:0;font:inherit;cursor:pointer">Sign out</button>
+                </form>
+            </div>
+        </aside>
+        <div class="app-main">
+            <div class="app-topbar">
+                <a class="brand" href="{{ route('home') }}" style="font-size:12px">← Qevanto</a>
+                @if(auth()->user()->workspaces()->count() > 1)
+                    <form method="post" action="{{ route('workspace.switch') }}">
+                        @csrf
+                        <select name="workspace_id" aria-label="Switch workspace" onchange="this.form.submit()">
+                            @foreach(auth()->user()->workspaces as $workspace)
+                                <option value="{{ $workspace->id }}" @selected(auth()->user()->current_workspace_id === $workspace->id)>{{ $workspace->name }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                @else
+                    <span class="status-label">{{ ucfirst(auth()->user()->currentWorkspace?->plan ?? 'starter') }} workspace</span>
+                @endif
+                <nav class="app-mobile-nav" aria-label="Mobile workspace navigation">
+                    <a href="{{ route('dashboard') }}">Overview</a>
+                    <a href="{{ route('workspace.agents') }}">Agents</a>
+                    <a href="{{ route('workspace.workflows') }}">Workflows</a>
+                    <a href="{{ route('workspace.executions') }}">Runs</a>
+                    <a href="{{ route('workspace.evaluations') }}">Evaluations</a>
+                    <a href="{{ route('workspace.issues') }}">Issues</a>
+                    <a href="{{ route('workspace.team') }}">Team</a>
+                    @if(auth()->user()->isSiteAdmin())
+                        <a href="{{ route('admin.content.index') }}">Site content</a>
+                    @endif
+                </nav>
+            </div>
+            <main class="app-main-content">
+                @if(session('status'))<div class="alert">{{ session('status') }}</div>@endif
+                @yield('app-content')
+            </main>
+        </div>
+    </div>
+</body>
+</html>

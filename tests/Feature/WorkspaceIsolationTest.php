@@ -353,7 +353,10 @@ class WorkspaceIsolationTest extends TestCase
         $user->update(['current_workspace_id' => $workspace->id]);
 
         foreach (['dashboard', 'workspace.agents', 'workspace.workflows', 'workspace.executions', 'workspace.evaluations', 'workspace.issues', 'workspace.team'] as $routeName) {
-            $this->actingAs($user)->get(route($routeName))->assertOk();
+            $this->actingAs($user)->get(route($routeName))
+                ->assertOk()
+                ->assertSee('Mobile workspace navigation')
+                ->assertSee(route('workspace.evaluations'), false);
         }
     }
 
