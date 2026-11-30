@@ -79,6 +79,16 @@ class WorkspaceTeamController extends Controller
         return redirect()->route('dashboard')->with('status', 'You joined '.$invitation->workspace->name.'.');
     }
 
+    public function switch(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['workspace_id' => ['required', 'integer', Rule::exists('workspaces', 'id')]]);
+        $workspace = Workspace::findOrFail($data['workspace_id']);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 404);
+        $request->user()->update(['current_workspace_id' => $workspace->id]);
+
+        return redirect()->route('dashboard');
+    }
+
     private function workspace(User $user): Workspace
     {
         $workspace = $user->currentWorkspace;

@@ -29,6 +29,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(Workspace::class, 'current_workspace_id');
     }
 
+    public function isSiteAdmin(): bool
+    {
+        return in_array(mb_strtolower($this->email), (array) config('qevanto.admin_emails', []), true);
+    }
+
     /**
      * Get the attributes that should be cast.
      *

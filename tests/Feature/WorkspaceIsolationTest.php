@@ -3,11 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\AgentProfile;
+use App\Models\AgentVersion;
 use App\Models\ExecutionRecord;
+use App\Models\ExecutionTask;
+use App\Models\Issue;
 use App\Models\User;
+use App\Models\WorkflowDefinition;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -86,6 +91,28 @@ class WorkspaceIsolationTest extends TestCase
         $this->assertDatabaseHas('agent_profiles', ['workspace_id' => $workspace->id, 'name' => 'Policy reviewer']);
         $this->assertDatabaseHas('agent_versions', ['version_number' => 1, 'change_summary' => 'Initial setup']);
         $this->assertDatabaseHas('audit_logs', ['workspace_id' => $workspace->id, 'action' => 'agent.created']);
+    }
+
+    public function test_ai_engineer_creates_a_new_agent_version_when_configuration_changes(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'AI Engineer']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $agent = AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Research assistant']);
+        AgentVersion::create(['agent_profile_id' => $agent->id, 'version_number' => 1, 'configuration' => ['temperature' => 0.2], 'change_summary' => 'Initial']);
+
+        $response = $this->actingAs($user)->patch(route('workspace.agents.update', $agent), [
+            'name' => 'Research assistant',
+            'category' => 'Research',
+            'configuration' => '{"temperature":0.4}',
+            'change_summary' => 'Adjusted sampling after review',
+        ]);
+
+        $response->assertSessionHas('status', 'Agent profile updated and a new version recorded.');
+        $this->assertDatabaseHas('agent_versions', ['agent_profile_id' => $agent->id, 'version_number' => 2, 'change_summary' => 'Adjusted sampling after review']);
+        $this->assertDatabaseHas('audit_logs', ['workspace_id' => $workspace->id, 'action' => 'agent.version_created']);
+        $this->get(route('workspace.agents'))->assertOk()->assertSee('Adjusted sampling after review');
     }
 
     public function test_viewer_cannot_create_agent_profiles(): void
@@ -171,5 +198,144 @@ class WorkspaceIsolationTest extends TestCase
         $this->assertDatabaseHas('workspace_members', ['workspace_id' => $workspace->id, 'user_id' => $user->id, 'role' => 'Evaluator']);
         $this->assertDatabaseMissing('subscriptions', ['workspace_id' => $workspace->id]);
         $this->assertNotNull($invitation->fresh()->accepted_at);
+    }
+
+    public function test_workflow_manager_can_create_and_update_an_evidence_linked_issue(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Workflow Manager']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $execution = ExecutionRecord::factory()->create(['workspace_id' => $workspace->id]);
+        $task = ExecutionTask::create(['execution_record_id' => $execution->id, 'name' => 'Policy check', 'status' => 'failed']);
+
+        $response = $this->actingAs($user)->post(route('workspace.issues.store'), [
+            'execution_task_id' => $task->id,
+            'title' => 'Policy reference missing',
+            'description' => 'The recorded response did not include its source.',
+            'severity' => 'high',
+        ]);
+
+        $response->assertSessionHas('status', 'Issue and follow-up record created.');
+        $issue = Issue::where('workspace_id', $workspace->id)->firstOrFail();
+
+        $this->actingAs($user)->patch(route('workspace.issues.update', $issue), [
+            'status' => 'in_progress',
+            'follow_up' => 'Update the review criteria.',
+        ])->assertSessionHas('status', 'Issue follow-up updated.');
+
+        $this->assertDatabaseHas('issues', ['id' => $issue->id, 'status' => 'in_progress', 'follow_up' => 'Update the review criteria.']);
+    }
+
+    public function test_member_cannot_update_an_issue_from_another_workspace(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $otherWorkspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Admin']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $issue = Issue::create(['workspace_id' => $otherWorkspace->id, 'title' => 'Other tenant issue', 'severity' => 'low', 'status' => 'open']);
+
+        $this->actingAs($user)->patch(route('workspace.issues.update', $issue), ['status' => 'resolved'])->assertNotFound();
+
+        $this->assertDatabaseHas('issues', ['id' => $issue->id, 'status' => 'open']);
+    }
+
+    public function test_execution_csv_import_records_task_evidence_for_the_current_workspace(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'AI Engineer']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Research assistant']);
+
+        $response = $this->actingAs($user)->post(route('workspace.executions.store'), [
+            'name' => 'Research workflow import',
+            'source' => 'import',
+            'status' => 'partial',
+            'import_file' => UploadedFile::fake()->createWithContent(
+                'run.csv',
+                "task_name,status,agent_name,duration_ms,failure_summary\nGather sources,completed,Research assistant,1200,\nDraft summary,failed,Research assistant,800,Missing citations\n",
+            ),
+        ]);
+
+        $response->assertSessionHas('status', 'Execution evidence recorded.');
+        $this->assertDatabaseHas('execution_records', ['workspace_id' => $workspace->id, 'name' => 'Research workflow import', 'source' => 'import']);
+        $this->assertDatabaseHas('execution_tasks', ['name' => 'Gather sources', 'status' => 'completed', 'duration_ms' => 1200]);
+        $this->assertDatabaseHas('execution_tasks', ['name' => 'Draft summary', 'status' => 'failed', 'failure_summary' => 'Missing citations']);
+    }
+
+    public function test_workflow_stores_only_backward_task_dependencies(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Workflow Manager']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+
+        $response = $this->actingAs($user)->post(route('workspace.workflows.store'), [
+            'name' => 'Research and review',
+            'tasks' => [
+                ['name' => 'Gather sources', 'stage' => 'process'],
+                ['name' => 'Review sources', 'stage' => 'review', 'depends_on' => ['0']],
+            ],
+        ]);
+
+        $response->assertSessionHas('status', 'Workflow and first version saved.');
+        $this->assertDatabaseCount('workflow_tasks', 2);
+        $this->assertDatabaseCount('workflow_dependencies', 1);
+
+        $workflow = WorkflowDefinition::where('workspace_id', $workspace->id)->firstOrFail();
+        $this->actingAs($user)->patch(route('workspace.workflows.update', $workflow), [
+            'name' => 'Research and review',
+            'change_summary' => 'Added a more specific review step',
+            'tasks' => [
+                ['name' => 'Gather sources', 'stage' => 'process'],
+                ['name' => 'Review sources', 'stage' => 'review', 'depends_on' => ['0']],
+            ],
+        ])->assertSessionHas('status', 'Workflow updated and a new version recorded.');
+
+        $this->assertDatabaseHas('workflow_versions', ['workflow_definition_id' => $workflow->id, 'version_number' => 2]);
+        $this->assertDatabaseCount('workflow_dependencies', 2);
+        $this->get(route('workspace.workflows'))->assertOk()->assertSee('Edit workflow and record a new version')->assertSee('Review sources');
+
+        $futureDependencyResponse = $this->from(route('workspace.workflows'))->actingAs($user)->post(route('workspace.workflows.store'), [
+            'name' => 'Circular task map',
+            'tasks' => [
+                ['name' => 'First task', 'stage' => 'process', 'depends_on' => ['1']],
+                ['name' => 'Second task', 'stage' => 'review'],
+            ],
+        ]);
+
+        $futureDependencyResponse->assertSessionHasErrors('tasks.0.depends_on');
+        $this->assertDatabaseMissing('workflow_definitions', ['workspace_id' => $workspace->id, 'name' => 'Circular task map']);
+    }
+
+    public function test_workspace_screens_render_for_a_verified_member(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Owner']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+
+        foreach (['dashboard', 'workspace.agents', 'workspace.workflows', 'workspace.executions', 'workspace.evaluations', 'workspace.issues', 'workspace.team'] as $routeName) {
+            $this->actingAs($user)->get(route($routeName))->assertOk();
+        }
+    }
+
+    public function test_user_can_switch_only_to_a_workspace_they_belong_to(): void
+    {
+        $user = User::factory()->create();
+        $firstWorkspace = Workspace::factory()->create();
+        $secondWorkspace = Workspace::factory()->create();
+        $otherWorkspace = Workspace::factory()->create();
+        $firstWorkspace->members()->attach($user, ['role' => 'Owner']);
+        $secondWorkspace->members()->attach($user, ['role' => 'Viewer']);
+        $user->update(['current_workspace_id' => $firstWorkspace->id]);
+
+        $this->actingAs($user)->post(route('workspace.switch'), ['workspace_id' => $secondWorkspace->id])->assertRedirect(route('dashboard'));
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'current_workspace_id' => $secondWorkspace->id]);
+
+        $this->post(route('workspace.switch'), ['workspace_id' => $otherWorkspace->id])->assertNotFound();
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'current_workspace_id' => $secondWorkspace->id]);
     }
 }

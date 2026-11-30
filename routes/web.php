@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MarketingController;
+use App\Http\Controllers\SiteAdminController;
 use App\Http\Controllers\WorkspaceRecordsController;
 use App\Http\Controllers\WorkspaceTeamController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -58,18 +59,33 @@ Route::middleware('auth')->group(function (): void {
         Route::prefix('workspace')->name('workspace.')->controller(WorkspaceRecordsController::class)->group(function (): void {
             Route::get('/agents', 'agents')->name('agents');
             Route::post('/agents', 'storeAgent')->middleware('throttle:30,1')->name('agents.store');
+            Route::patch('/agents/{agent}', 'updateAgent')->name('agents.update');
             Route::get('/workflows', 'workflows')->name('workflows');
             Route::post('/workflows', 'storeWorkflow')->middleware('throttle:30,1')->name('workflows.store');
+            Route::patch('/workflows/{workflow}', 'updateWorkflow')->name('workflows.update');
             Route::get('/executions', 'executions')->name('executions');
             Route::post('/executions', 'storeExecution')->middleware('throttle:30,1')->name('executions.store');
             Route::get('/evaluations', 'evaluations')->name('evaluations');
             Route::post('/evaluations', 'storeEvaluation')->middleware('throttle:30,1')->name('evaluations.store');
             Route::post('/evaluation-results', 'storeEvaluationResult')->middleware('throttle:30,1')->name('evaluation-results.store');
+            Route::get('/issues', 'issues')->name('issues');
+            Route::post('/issues', 'storeIssue')->middleware('throttle:30,1')->name('issues.store');
+            Route::patch('/issues/{issue}', 'updateIssue')->name('issues.update');
         });
         Route::get('/workspace/team', [WorkspaceTeamController::class, 'index'])->name('workspace.team');
         Route::post('/workspace/invitations', [WorkspaceTeamController::class, 'invite'])->middleware('throttle:10,1')->name('workspace.invite');
         Route::patch('/workspace/members/{member}/role', [WorkspaceTeamController::class, 'updateRole'])->name('workspace.members.role');
         Route::get('/workspace/invitations/{token}/accept', [WorkspaceTeamController::class, 'accept'])->middleware('signed')->name('workspace.invites.accept');
+        Route::post('/workspace/switch', [WorkspaceTeamController::class, 'switch'])->name('workspace.switch');
     });
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+});
+
+Route::middleware(['auth', 'verified'])->prefix('admin/content')->name('admin.content.')->controller(SiteAdminController::class)->group(function (): void {
+    Route::get('/', 'index')->name('index');
+    Route::post('/posts', 'storePost')->name('posts.store');
+    Route::patch('/posts/{post}/status', 'updatePost')->name('posts.status');
+    Route::post('/testimonials', 'storeTestimonial')->name('testimonials.store');
+    Route::patch('/testimonials/{testimonial}', 'updateTestimonial')->name('testimonials.update');
+    Route::patch('/contacts/{submission}', 'updateContact')->name('contacts.update');
 });

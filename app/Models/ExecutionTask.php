@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\ExecutionTaskFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ExecutionTask extends Model
 {
@@ -16,5 +17,10 @@ class ExecutionTask extends Model
     protected function casts(): array
     {
         return ['resource_usage' => 'array'];
+    }
+
+    public function executionRecord(): BelongsTo
+    {
+        return $this->belongsTo(ExecutionRecord::class);
     }
 }

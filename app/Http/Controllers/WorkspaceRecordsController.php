@@ -11,8 +11,10 @@ use App\Models\EvaluationRun;
 use App\Models\EvaluationSuite;
 use App\Models\ExecutionRecord;
 use App\Models\ExecutionTask;
+use App\Models\Issue;
 use App\Models\User;
 use App\Models\WorkflowDefinition;
+use App\Models\WorkflowDependency;
 use App\Models\WorkflowTask;
 use App\Models\WorkflowVersion;
 use App\Models\Workspace;
@@ -21,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class WorkspaceRecordsController extends Controller
@@ -74,13 +77,54 @@ class WorkspaceRecordsController extends Controller
         return back()->with('status', 'Agent profile and initial version saved.');
     }
 
+    public function updateAgent(Request $request, AgentProfile $agent): RedirectResponse
+    {
+        $workspace = $this->workspace($request->user());
+        abort_unless($agent->workspace_id === $workspace->id, 404);
+        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'AI Engineer']);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'category' => ['required', 'string', 'max:80'],
+            'responsibility' => ['nullable', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:4000'],
+            'capabilities' => ['nullable', 'array', 'max:20'],
+            'capabilities.*' => ['string', 'max:100'],
+            'model_reference' => ['nullable', 'string', 'max:180'],
+            'tool_reference' => ['nullable', 'string', 'max:180'],
+            'configuration' => ['nullable', 'json', 'max:20000'],
+            'change_summary' => ['required', 'string', 'max:180'],
+        ]);
+
+        DB::transaction(function () use ($agent, $data, $request, $workspace): void {
+            $agent->update([
+                'name' => $data['name'],
+                'category' => $data['category'],
+                'responsibility' => $data['responsibility'] ?? null,
+                'description' => $data['description'] ?? null,
+                'capabilities' => $data['capabilities'] ?? [],
+                'metadata' => ['model_reference' => $data['model_reference'] ?? null, 'tool_reference' => $data['tool_reference'] ?? null],
+            ]);
+            $versionNumber = (int) $agent->versions()->max('version_number') + 1;
+            AgentVersion::create([
+                'agent_profile_id' => $agent->id,
+                'created_by' => $request->user()->id,
+                'version_number' => $versionNumber,
+                'configuration' => isset($data['configuration']) ? json_decode($data['configuration'], true, flags: JSON_THROW_ON_ERROR) : [],
+                'change_summary' => $data['change_summary'],
+            ]);
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'agent.version_created', 'subject_type' => AgentProfile::class, 'subject_id' => $agent->id, 'details' => ['version' => $versionNumber]]);
+        });
+
+        return back()->with('status', 'Agent profile updated and a new version recorded.');
+    }
+
     public function workflows(Request $request): View
     {
         $workspace = $this->workspace($request->user());
 
         return view('app.workflows', [
             'workspace' => $workspace,
-            'workflows' => WorkflowDefinition::where('workspace_id', $workspace->id)->with('versions')->latest()->paginate(15),
+            'workflows' => WorkflowDefinition::where('workspace_id', $workspace->id)->with('versions.tasks.dependencies')->latest()->paginate(15),
             'agents' => AgentProfile::where('workspace_id', $workspace->id)->orderBy('name')->get(),
         ]);
     }
@@ -97,7 +141,17 @@ class WorkspaceRecordsController extends Controller
             'tasks.*.description' => ['nullable', 'string', 'max:1200'],
             'tasks.*.agent_profile_id' => ['nullable', 'integer', Rule::exists('agent_profiles', 'id')->where('workspace_id', $workspace->id)],
             'tasks.*.stage' => ['required', Rule::in(['input', 'process', 'review', 'output'])],
+            'tasks.*.depends_on' => ['nullable', 'array', 'max:10'],
+            'tasks.*.depends_on.*' => ['integer', 'min:0'],
         ]);
+
+        foreach ($data['tasks'] as $position => $task) {
+            foreach ($task['depends_on'] ?? [] as $dependencyPosition) {
+                if ($dependencyPosition >= $position || ! isset($data['tasks'][$dependencyPosition])) {
+                    throw ValidationException::withMessages(["tasks.{$position}.depends_on" => 'A task can only depend on an earlier task in this workflow.']);
+                }
+            }
+        }
 
         DB::transaction(function () use ($data, $request, $workspace): void {
             $workflow = WorkflowDefinition::create([
@@ -114,8 +168,9 @@ class WorkspaceRecordsController extends Controller
                 'change_summary' => 'Initial workflow definition',
             ]);
 
+            $createdTasks = [];
             foreach ($data['tasks'] as $position => $task) {
-                WorkflowTask::create([
+                $createdTasks[$position] = WorkflowTask::create([
                     'workflow_version_id' => $version->id,
                     'agent_profile_id' => $task['agent_profile_id'] ?? null,
                     'name' => $task['name'],
@@ -124,10 +179,82 @@ class WorkspaceRecordsController extends Controller
                     'stage' => $task['stage'],
                 ]);
             }
+            foreach ($data['tasks'] as $position => $task) {
+                foreach ($task['depends_on'] ?? [] as $dependencyPosition) {
+                    WorkflowDependency::create([
+                        'workflow_version_id' => $version->id,
+                        'task_id' => $createdTasks[$position]->id,
+                        'depends_on_task_id' => $createdTasks[$dependencyPosition]->id,
+                        'condition' => 'completed',
+                    ]);
+                }
+            }
             AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'workflow.created', 'subject_type' => WorkflowDefinition::class, 'subject_id' => $workflow->id]);
         });
 
         return back()->with('status', 'Workflow and first version saved.');
+    }
+
+    public function updateWorkflow(Request $request, WorkflowDefinition $workflow): RedirectResponse
+    {
+        $workspace = $this->workspace($request->user());
+        abort_unless($workflow->workspace_id === $workspace->id, 404);
+        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'Workflow Manager']);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:4000'],
+            'change_summary' => ['required', 'string', 'max:180'],
+            'tasks' => ['required', 'array', 'min:1', 'max:30'],
+            'tasks.*.name' => ['required', 'string', 'max:120'],
+            'tasks.*.description' => ['nullable', 'string', 'max:1200'],
+            'tasks.*.agent_profile_id' => ['nullable', 'integer', Rule::exists('agent_profiles', 'id')->where('workspace_id', $workspace->id)],
+            'tasks.*.stage' => ['required', Rule::in(['input', 'process', 'review', 'output'])],
+            'tasks.*.depends_on' => ['nullable', 'array', 'max:10'],
+            'tasks.*.depends_on.*' => ['integer', 'min:0'],
+        ]);
+
+        foreach ($data['tasks'] as $position => $task) {
+            foreach ($task['depends_on'] ?? [] as $dependencyPosition) {
+                if ($dependencyPosition >= $position || ! isset($data['tasks'][$dependencyPosition])) {
+                    throw ValidationException::withMessages(["tasks.{$position}.depends_on" => 'A task can only depend on an earlier task in this workflow.']);
+                }
+            }
+        }
+
+        DB::transaction(function () use ($workflow, $data, $request, $workspace): void {
+            $workflow->update(['name' => $data['name'], 'description' => $data['description'] ?? null]);
+            $versionNumber = (int) $workflow->versions()->max('version_number') + 1;
+            $version = WorkflowVersion::create([
+                'workflow_definition_id' => $workflow->id,
+                'created_by' => $request->user()->id,
+                'version_number' => $versionNumber,
+                'change_summary' => $data['change_summary'],
+            ]);
+            $createdTasks = [];
+            foreach ($data['tasks'] as $position => $task) {
+                $createdTasks[$position] = WorkflowTask::create([
+                    'workflow_version_id' => $version->id,
+                    'agent_profile_id' => $task['agent_profile_id'] ?? null,
+                    'name' => $task['name'],
+                    'description' => $task['description'] ?? null,
+                    'position' => $position,
+                    'stage' => $task['stage'],
+                ]);
+            }
+            foreach ($data['tasks'] as $position => $task) {
+                foreach ($task['depends_on'] ?? [] as $dependencyPosition) {
+                    WorkflowDependency::create([
+                        'workflow_version_id' => $version->id,
+                        'task_id' => $createdTasks[$position]->id,
+                        'depends_on_task_id' => $createdTasks[$dependencyPosition]->id,
+                        'condition' => 'completed',
+                    ]);
+                }
+            }
+            AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'workflow.version_created', 'subject_type' => WorkflowDefinition::class, 'subject_id' => $workflow->id, 'details' => ['version' => $versionNumber]]);
+        });
+
+        return back()->with('status', 'Workflow updated and a new version recorded.');
     }
 
     public function executions(Request $request): View
@@ -154,13 +281,24 @@ class WorkspaceRecordsController extends Controller
             'started_at' => ['nullable', 'date'],
             'ended_at' => ['nullable', 'date', 'after_or_equal:started_at'],
             'external_id' => ['nullable', 'string', 'max:180'],
+            'import_file' => ['required_if:source,import', 'file', 'mimes:csv,txt', 'max:2048'],
+        ]);
+
+        $manualTasks = $request->input('tasks', []);
+        $tasks = $data['source'] === 'import'
+            ? $this->parseExecutionCsv($request, $workspace)
+            : (is_array($manualTasks)
+                ? array_values(array_filter($manualTasks, static fn (mixed $task): bool => is_array($task) && trim((string) ($task['name'] ?? '')) !== ''))
+                : $manualTasks);
+        $request->merge(['tasks' => $tasks]);
+        $data = [...$data, ...$request->validate([
             'tasks' => ['nullable', 'array', 'max:50'],
             'tasks.*.name' => ['required', 'string', 'max:120'],
             'tasks.*.agent_profile_id' => ['nullable', 'integer', Rule::exists('agent_profiles', 'id')->where('workspace_id', $workspace->id)],
             'tasks.*.status' => ['required', Rule::in(['completed', 'failed', 'pending', 'skipped'])],
             'tasks.*.failure_summary' => ['nullable', 'string', 'max:2000'],
             'tasks.*.duration_ms' => ['nullable', 'integer', 'min:0', 'max:604800000'],
-        ]);
+        ])];
 
         DB::transaction(function () use ($data, $request, $workspace): void {
             $record = ExecutionRecord::create([
@@ -297,6 +435,67 @@ class WorkspaceRecordsController extends Controller
         return back()->with('status', 'Evaluation result recorded.');
     }
 
+    public function issues(Request $request): View
+    {
+        $workspace = $this->workspace($request->user());
+
+        return view('app.issues', [
+            'workspace' => $workspace,
+            'issues' => Issue::where('workspace_id', $workspace->id)->with(['executionTask.executionRecord', 'evaluationResult.evaluationCase', 'assignee'])->latest()->paginate(20),
+            'tasks' => ExecutionTask::whereHas('executionRecord', fn ($query) => $query->where('workspace_id', $workspace->id))->with('executionRecord')->latest()->limit(100)->get(),
+            'results' => EvaluationResult::whereHas('run', fn ($query) => $query->where('workspace_id', $workspace->id))->with('evaluationCase')->latest()->limit(100)->get(),
+            'members' => $workspace->members()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function storeIssue(Request $request): RedirectResponse
+    {
+        $workspace = $this->workspace($request->user());
+        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'AI Engineer', 'Workflow Manager', 'Evaluator']);
+        $data = $request->validate([
+            'execution_task_id' => ['nullable', 'integer', Rule::exists('execution_tasks', 'id')->whereIn('execution_record_id', ExecutionRecord::where('workspace_id', $workspace->id)->select('id'))],
+            'evaluation_result_id' => ['nullable', 'integer', Rule::exists('evaluation_results', 'id')->whereIn('evaluation_run_id', EvaluationRun::where('workspace_id', $workspace->id)->select('id'))],
+            'assigned_to' => ['nullable', 'integer', Rule::exists('workspace_members', 'user_id')->where('workspace_id', $workspace->id)],
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:3000'],
+            'severity' => ['required', Rule::in(['low', 'medium', 'high', 'critical'])],
+        ]);
+
+        if (! ($data['execution_task_id'] ?? null) && ! ($data['evaluation_result_id'] ?? null)) {
+            throw ValidationException::withMessages(['execution_task_id' => 'Link this issue to an execution task or evaluation result.']);
+        }
+
+        $issue = Issue::create([
+            'workspace_id' => $workspace->id,
+            'execution_task_id' => $data['execution_task_id'] ?? null,
+            'evaluation_result_id' => $data['evaluation_result_id'] ?? null,
+            'assigned_to' => $data['assigned_to'] ?? null,
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'severity' => $data['severity'],
+            'status' => 'open',
+        ]);
+        AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'issue.created', 'subject_type' => Issue::class, 'subject_id' => $issue->id]);
+
+        return back()->with('status', 'Issue and follow-up record created.');
+    }
+
+    public function updateIssue(Request $request, Issue $issue): RedirectResponse
+    {
+        $workspace = $this->workspace($request->user());
+        abort_unless($issue->workspace_id === $workspace->id, 404);
+        $this->authorizeRole($request->user(), $workspace, ['Owner', 'Admin', 'Workflow Manager']);
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['open', 'in_progress', 'resolved'])],
+            'follow_up' => ['nullable', 'string', 'max:3000'],
+            'assigned_to' => ['nullable', 'integer', Rule::exists('workspace_members', 'user_id')->where('workspace_id', $workspace->id)],
+        ]);
+        $issue->update($data);
+        AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'issue.updated', 'subject_type' => Issue::class, 'subject_id' => $issue->id]);
+
+        return back()->with('status', 'Issue follow-up updated.');
+    }
+
     private function workspace(User $user): Workspace
     {
         $workspace = $user->currentWorkspace;
@@ -312,5 +511,74 @@ class WorkspaceRecordsController extends Controller
         $role = $workspace->members()->whereKey($user->id)->first()?->pivot->role;
 
         abort_unless(in_array($role, $roles, true), 403);
+    }
+
+    /** @return array<int, array{name: string, status: string, agent_profile_id: int|null, failure_summary: string|null, duration_ms: int|null}> */
+    private function parseExecutionCsv(Request $request, Workspace $workspace): array
+    {
+        $file = $request->file('import_file');
+        $handle = $file ? fopen($file->getRealPath(), 'r') : false;
+
+        if ($handle === false) {
+            throw ValidationException::withMessages(['import_file' => 'Choose a readable CSV file.']);
+        }
+
+        try {
+            $headers = fgetcsv($handle);
+            if (! is_array($headers)) {
+                throw ValidationException::withMessages(['import_file' => 'The CSV file must include a header row.']);
+            }
+            $headers[0] = ltrim((string) $headers[0], "\xEF\xBB\xBF");
+            $headers = array_map(static fn ($header): string => Str::snake(trim((string) $header)), $headers);
+
+            if (! in_array('task_name', $headers, true) || ! in_array('status', $headers, true)) {
+                throw ValidationException::withMessages(['import_file' => 'CSV headers must include task_name and status.']);
+            }
+
+            $rows = [];
+            while (($values = fgetcsv($handle)) !== false) {
+                if (count($rows) >= 1000) {
+                    throw ValidationException::withMessages(['import_file' => 'CSV imports are limited to 1,000 task rows.']);
+                }
+                $row = array_combine($headers, array_pad(array_slice($values, 0, count($headers)), count($headers), ''));
+                $taskName = trim((string) ($row['task_name'] ?? ''));
+                $status = trim((string) ($row['status'] ?? ''));
+
+                if ($taskName === '' || ! in_array($status, ['completed', 'failed', 'pending', 'skipped'], true)) {
+                    throw ValidationException::withMessages(['import_file' => 'Each CSV row needs a task_name and a valid status.']);
+                }
+
+                $agentId = null;
+                $agentName = trim((string) ($row['agent_name'] ?? ''));
+                if ($agentName !== '') {
+                    $agent = AgentProfile::where('workspace_id', $workspace->id)->where('name', $agentName)->first();
+                    if (! $agent) {
+                        throw ValidationException::withMessages(['import_file' => 'CSV agent names must match a profile in this workspace.']);
+                    }
+                    $agentId = $agent->id;
+                }
+
+                $duration = trim((string) ($row['duration_ms'] ?? ''));
+                if ($duration !== '' && (! ctype_digit($duration) || (int) $duration > 604800000)) {
+                    throw ValidationException::withMessages(['import_file' => 'CSV duration_ms values must be non-negative integers under seven days.']);
+                }
+
+                $rows[] = [
+                    'name' => $taskName,
+                    'status' => $status,
+                    'agent_profile_id' => $agentId,
+                    'failure_summary' => trim((string) ($row['failure_summary'] ?? '')) ?: null,
+                    'duration_ms' => $duration === '' ? null : (int) $duration,
+                ];
+            }
+
+            if ($rows === []) {
+                throw ValidationException::withMessages(['import_file' => 'Add at least one task row to the CSV file.']);
+            }
+
+            return $rows;
+        } finally {
+            fclose($handle);
+        }
     }
 }
