@@ -44,7 +44,7 @@ class WorkspaceIsolationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertSame($workspace->id, $user->current_workspace_id);
         $this->assertDatabaseHas('workspace_members', ['workspace_id' => $workspace->id, 'user_id' => $user->id, 'role' => 'Owner']);
-        $this->assertDatabaseHas('subscriptions', ['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'trialing']);
+        $this->assertDatabaseHas('subscriptions', ['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'early_access']);
     }
 
     public function test_dashboard_counts_only_records_from_the_users_current_workspace(): void
@@ -565,14 +565,24 @@ class WorkspaceIsolationTest extends TestCase
         $workspace = Workspace::factory()->create(['name' => 'Original workspace']);
         $workspace->members()->attach($user, ['role' => 'Owner']);
         $user->update(['current_workspace_id' => $workspace->id]);
-        Subscription::create(['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'trialing']);
+        Subscription::create([
+            'workspace_id' => $workspace->id,
+            'plan_key' => 'starter',
+            'status' => 'early_access',
+            'provider_customer_reference' => 'customer_test_01',
+            'billing_interval' => 'annual',
+            'cancel_at_period_end' => true,
+            'current_period_ends_at' => now()->addMonth(),
+        ]);
 
         $this->actingAs($user)->get(route('workspace.settings'))
             ->assertOk()
             ->assertSee('Plan and billing')
             ->assertSee('Starter')
-            ->assertSee('Trialing')
-            ->assertSee('Hosted checkout and subscription webhooks are not configured.');
+            ->assertSee('Early access')
+            ->assertSee('Hosted checkout and subscription webhooks are not configured.')
+            ->assertSee('Annual billing interval.')
+            ->assertSee('Cancellation is scheduled at the end of the current period.');
 
         $this->patch(route('workspace.settings.update'), ['name' => 'Research workspace'])
             ->assertSessionHas('status', 'Workspace settings updated.');

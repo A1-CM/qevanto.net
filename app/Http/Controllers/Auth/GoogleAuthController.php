@@ -44,7 +44,7 @@ class GoogleAuthController extends Controller
                 ]);
                 $workspace->members()->attach($user, ['role' => 'Owner']);
                 $user->update(['current_workspace_id' => $workspace->id]);
-                Subscription::create(['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'trialing']);
+                Subscription::create(['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'early_access']);
 
                 return [$user];
             });

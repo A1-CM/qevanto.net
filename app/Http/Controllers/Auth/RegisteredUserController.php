@@ -54,7 +54,7 @@ class RegisteredUserController extends Controller
                     'slug' => Str::slug($validated['name']).'-'.Str::lower(Str::random(6)),
                 ]);
                 $workspace->members()->attach($user, ['role' => 'Owner']);
-                Subscription::create(['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'trialing']);
+                Subscription::create(['workspace_id' => $workspace->id, 'plan_key' => 'starter', 'status' => 'early_access']);
             }
             $user->update(['current_workspace_id' => $workspace->id]);
 

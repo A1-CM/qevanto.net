@@ -106,6 +106,16 @@ class MarketingAndEvaluationTest extends TestCase
             ->assertSee('Already have a workspace?');
     }
 
+    public function test_public_product_assistant_links_to_product_pricing_and_contact(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('aria-label="Qevanto pages"', false)
+            ->assertSee('Product guide')
+            ->assertSee('Pricing')
+            ->assertSee('Contact the team');
+    }
+
     public function test_pricing_page_exposes_monthly_and_annual_options_without_claiming_live_checkout(): void
     {
         $this->get(route('pricing'))

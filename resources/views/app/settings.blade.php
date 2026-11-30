@@ -32,9 +32,12 @@
         <section class="panel">
             <h2>Plan and billing</h2>
             @if($subscription)
-                <div class="table-row"><div>Current plan<small>Plan entitlements are not yet enforced.</small></div><span class="table-secondary">{{ ucfirst($subscription->plan_key) }}</span><span class="status-label">{{ ucfirst($subscription->status) }}</span></div>
+                <div class="table-row"><div>Current access<small>Plan entitlements and paid billing are not yet active.</small></div><span class="table-secondary">{{ ucfirst(str_replace('_', ' ', $subscription->plan_key)) }}</span><span class="status-label">{{ ucfirst(str_replace('_', ' ', $subscription->status)) }}</span></div>
                 <div class="table-row"><div>Billing provider<small>Hosted checkout and subscription webhooks are not configured.</small></div><span class="table-secondary">Not connected</span><span></span></div>
+                @if($subscription->billing_interval)<p>{{ ucfirst($subscription->billing_interval) }} billing interval.</p>@endif
                 @if($subscription->current_period_ends_at)<p>Current period ends {{ $subscription->current_period_ends_at->toFormattedDateString() }}.</p>@endif
+                @if($subscription->cancel_at_period_end)<p>Cancellation is scheduled at the end of the current period.</p>@endif
+                @if($subscription->canceled_at)<p>Subscription canceled {{ $subscription->canceled_at->toFormattedDateString() }}.</p>@endif
             @else
                 <p>No subscription record is attached to this workspace.</p>
             @endif

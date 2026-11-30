@@ -229,7 +229,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('workspace_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('plan_key')->default('starter');
-            $table->string('status')->default('trialing');
+            $table->string('status')->default('early_access');
             $table->string('provider')->nullable();
             $table->string('provider_reference')->nullable();
             $table->timestamp('trial_ends_at')->nullable();
