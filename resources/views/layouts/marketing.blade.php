@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
+    <style>:root { --qevanto-placeholder-image: url('{{ asset('images/qevanto-site-image.webp') }}'); }</style>
     <meta name="description" content="{{ $description ?? 'A clear operating record for teams building and evaluating AI agents.' }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
