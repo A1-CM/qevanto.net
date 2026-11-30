@@ -187,3 +187,39 @@ document.querySelectorAll('[data-task-list]').forEach((workflowTaskList) => {
 
     reindexTasks();
 });
+
+document.querySelectorAll('[data-execution-task-list]').forEach((executionTaskList) => {
+    const getTaskRows = () => [...executionTaskList.querySelectorAll('[data-execution-task-row]')];
+
+    const reindexTasks = () => {
+        getTaskRows().forEach((row, index) => {
+            row.querySelectorAll('[name]').forEach((field) => {
+                field.name = field.name.replace(/tasks\[\d+\]/, `tasks[${index}]`);
+            });
+            const removeButton = row.querySelector('[data-remove-execution-task]');
+            removeButton.style.display = index === 0 ? 'none' : 'inline-flex';
+        });
+    };
+
+    executionTaskList.addEventListener('click', (event) => {
+        if (event.target.closest('[data-remove-execution-task]')) {
+            event.target.closest('[data-execution-task-row]').remove();
+            reindexTasks();
+        }
+    });
+
+    executionTaskList.closest('form')?.querySelector('[data-add-execution-task]')?.addEventListener('click', () => {
+        const rows = getTaskRows();
+        const row = rows[0].cloneNode(true);
+        row.querySelectorAll('input, textarea').forEach((field) => {
+            field.value = '';
+        });
+        row.querySelectorAll('select').forEach((field) => {
+            field.selectedIndex = 0;
+        });
+        executionTaskList.append(row);
+        reindexTasks();
+    });
+
+    reindexTasks();
+});

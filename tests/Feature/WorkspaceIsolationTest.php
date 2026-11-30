@@ -307,7 +307,11 @@ class WorkspaceIsolationTest extends TestCase
             'status' => 'partial',
             'import_file' => UploadedFile::fake()->createWithContent(
                 'run.csv',
-                "task_name,status,agent_name,duration_ms,failure_summary\nGather sources,completed,Research assistant,1200,\nDraft summary,failed,Research assistant,800,Missing citations\n",
+                implode("\n", [
+                    'task_name,status,agent_name,duration_ms,failure_summary,input_summary,output_summary,resource_usage',
+                    'Gather sources,completed,Research assistant,1200,,Find papers,Two sources found,"{""tokens"":1200}"',
+                    'Draft summary,failed,Research assistant,800,Missing citations,,,',
+                ]),
             ),
         ]);
 
@@ -315,6 +319,43 @@ class WorkspaceIsolationTest extends TestCase
         $this->assertDatabaseHas('execution_records', ['workspace_id' => $workspace->id, 'name' => 'Research workflow import', 'source' => 'import']);
         $this->assertDatabaseHas('execution_tasks', ['name' => 'Gather sources', 'status' => 'completed', 'duration_ms' => 1200]);
         $this->assertDatabaseHas('execution_tasks', ['name' => 'Draft summary', 'status' => 'failed', 'failure_summary' => 'Missing citations']);
+        $importedTask = ExecutionTask::where('name', 'Gather sources')->firstOrFail();
+        $this->assertSame('Find papers', $importedTask->input_summary);
+        $this->assertSame('Two sources found', $importedTask->output_summary);
+        $this->assertSame(['tokens' => 1200], $importedTask->resource_usage);
+    }
+
+    public function test_manual_execution_records_multiple_tasks_and_supplied_run_metadata(): void
+    {
+        $user = User::factory()->create();
+        $workspace = Workspace::factory()->create();
+        $workspace->members()->attach($user, ['role' => 'Workflow Manager']);
+        $user->update(['current_workspace_id' => $workspace->id]);
+        $agent = AgentProfile::factory()->create(['workspace_id' => $workspace->id]);
+
+        $this->actingAs($user)->post(route('workspace.executions.store'), [
+            'name' => 'Reviewed research run',
+            'source' => 'manual',
+            'status' => 'partial',
+            'external_id' => 'run-42',
+            'started_at' => '2026-11-30 10:00:00',
+            'ended_at' => '2026-11-30 10:01:30',
+            'tasks' => [
+                ['name' => 'Gather sources', 'agent_profile_id' => $agent->id, 'status' => 'completed', 'input_summary' => 'Find two sources.', 'output_summary' => 'Two sources recorded.', 'duration_ms' => 1200, 'resource_usage' => '{"tokens":1200}'],
+                ['name' => 'Review citations', 'status' => 'failed', 'failure_summary' => 'One citation was missing.', 'duration_ms' => 800],
+            ],
+        ])->assertSessionHas('status', 'Execution evidence recorded.');
+
+        $record = ExecutionRecord::where('external_id', 'run-42')->firstOrFail();
+        $this->assertSame('manual', $record->source);
+        $this->assertSame(2, $record->tasks()->count());
+        $this->assertDatabaseHas('execution_tasks', ['execution_record_id' => $record->id, 'name' => 'Gather sources', 'agent_profile_id' => $agent->id, 'duration_ms' => 1200]);
+        $this->assertSame(['tokens' => 1200], $record->tasks()->where('name', 'Gather sources')->firstOrFail()->resource_usage);
+        $this->get(route('workspace.executions'))
+            ->assertOk()
+            ->assertSee('Review task evidence')
+            ->assertSee('Find two sources.')
+            ->assertSee('One citation was missing.');
     }
 
     public function test_workflow_stores_only_backward_task_dependencies(): void

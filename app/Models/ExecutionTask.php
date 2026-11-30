@@ -23,4 +23,9 @@ class ExecutionTask extends Model
     {
         return $this->belongsTo(ExecutionRecord::class);
     }
+
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(AgentProfile::class, 'agent_profile_id');
+    }
 }

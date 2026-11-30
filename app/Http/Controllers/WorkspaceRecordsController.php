@@ -284,7 +284,7 @@ class WorkspaceRecordsController extends Controller
 
         return view('app.executions', [
             'workspace' => $workspace,
-            'executions' => ExecutionRecord::where('workspace_id', $workspace->id)->withCount('tasks')->latest()->paginate(15),
+            'executions' => ExecutionRecord::where('workspace_id', $workspace->id)->with(['tasks.agent'])->withCount('tasks')->latest()->paginate(15),
             'workflows' => WorkflowDefinition::where('workspace_id', $workspace->id)->with('versions')->orderBy('name')->get(),
             'agents' => AgentProfile::where('workspace_id', $workspace->id)->orderBy('name')->get(),
         ]);
@@ -317,8 +317,11 @@ class WorkspaceRecordsController extends Controller
             'tasks.*.name' => ['required', 'string', 'max:120'],
             'tasks.*.agent_profile_id' => ['nullable', 'integer', Rule::exists('agent_profiles', 'id')->where('workspace_id', $workspace->id)],
             'tasks.*.status' => ['required', Rule::in(['completed', 'failed', 'pending', 'skipped'])],
+            'tasks.*.input_summary' => ['nullable', 'string', 'max:4000'],
+            'tasks.*.output_summary' => ['nullable', 'string', 'max:4000'],
             'tasks.*.failure_summary' => ['nullable', 'string', 'max:2000'],
             'tasks.*.duration_ms' => ['nullable', 'integer', 'min:0', 'max:604800000'],
+            'tasks.*.resource_usage' => ['nullable', 'json', 'max:2000'],
         ])];
 
         DB::transaction(function () use ($data, $request, $workspace): void {
@@ -340,8 +343,11 @@ class WorkspaceRecordsController extends Controller
                     'agent_profile_id' => $task['agent_profile_id'] ?? null,
                     'name' => $task['name'],
                     'status' => $task['status'],
+                    'input_summary' => $task['input_summary'] ?? null,
+                    'output_summary' => $task['output_summary'] ?? null,
                     'failure_summary' => $task['failure_summary'] ?? null,
                     'duration_ms' => $task['duration_ms'] ?? null,
+                    'resource_usage' => isset($task['resource_usage']) ? json_decode($task['resource_usage'], true, flags: JSON_THROW_ON_ERROR) : null,
                 ]);
             }
             AuditLog::create(['workspace_id' => $workspace->id, 'user_id' => $request->user()->id, 'action' => 'execution.recorded', 'subject_type' => ExecutionRecord::class, 'subject_id' => $record->id, 'details' => ['source' => $record->source, 'status' => $record->status]]);
@@ -616,8 +622,11 @@ class WorkspaceRecordsController extends Controller
                     'name' => $taskName,
                     'status' => $status,
                     'agent_profile_id' => $agentId,
+                    'input_summary' => trim((string) ($row['input_summary'] ?? '')) ?: null,
+                    'output_summary' => trim((string) ($row['output_summary'] ?? '')) ?: null,
                     'failure_summary' => trim((string) ($row['failure_summary'] ?? '')) ?: null,
                     'duration_ms' => $duration === '' ? null : (int) $duration,
+                    'resource_usage' => trim((string) ($row['resource_usage'] ?? '')) ?: null,
                 ];
             }
 
