@@ -31,6 +31,27 @@ class MarketingAndEvaluationTest extends TestCase
         }
     }
 
+    public function test_google_sign_in_is_only_shown_when_both_credentials_are_configured(): void
+    {
+        config()->set('services.google.client_id', null);
+        config()->set('services.google.client_secret', null);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertDontSee(route('google.redirect'), false)
+            ->assertSee(route('login.store'), false);
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertDontSee(route('google.redirect'), false)
+            ->assertSee(route('register.store'), false);
+
+        config()->set('services.google.client_id', 'configured-client-id');
+        config()->set('services.google.client_secret', 'configured-client-secret');
+
+        $this->get(route('login'))->assertSee(route('google.redirect'), false);
+        $this->get(route('register'))->assertSee(route('google.redirect'), false);
+    }
+
     public function test_privacy_and_terms_pages_describe_current_product_data_and_limits(): void
     {
         $this->get(route('privacy'))
