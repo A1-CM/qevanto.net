@@ -4,6 +4,9 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="{{ $description ?? 'A clear operating record for teams building and evaluating AI agents.' }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <title>{{ $title ?? 'Qevanto — AI operations, made legible' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

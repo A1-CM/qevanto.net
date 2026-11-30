@@ -25,10 +25,10 @@
     <section class="panel">
         <h2>Posts · {{ $posts->count() }}</h2>
         @forelse($posts as $post)
-            <article style="padding:14px 0;border-top:1px solid #e3edef">
-                <div><strong>{{ $post->title }}</strong><small style="display:block;color:#718693;margin-top:4px">/blog/{{ $post->slug }} · {{ $post->author?->name ?? 'Qevanto' }} · {{ ucfirst($post->status) }}</small></div>
+            <article style="padding:14px 0;border-top:1px solid #eee5de">
+                <div><strong>{{ $post->title }}</strong><small style="display:block;color:#817982;margin-top:4px">/blog/{{ $post->slug }} · {{ $post->author?->name ?? 'Qevanto' }} · {{ ucfirst($post->status) }}</small></div>
                 <details style="margin-top:10px">
-                    <summary style="font-size:10px;color:#087f78;cursor:pointer">Edit post and SEO details</summary>
+                    <summary style="font-size:10px;color:#bf452e;cursor:pointer">Edit post and SEO details</summary>
                     <form method="post" action="{{ route('admin.content.posts.status', $post) }}" style="padding-top:8px">
                         @csrf @method('PATCH')
                         <div class="field"><label>Title</label><input name="title" value="{{ $post->title }}" required></div>
@@ -88,7 +88,7 @@
 <section class="panel" style="margin-top:14px">
     <h2>Contact submissions · {{ $submissions->count() }}</h2>
     @forelse($submissions as $submission)
-        <article style="padding:14px 0;border-top:1px solid #e3edef">
+        <article style="padding:14px 0;border-top:1px solid #eee5de">
             <div style="display:flex;align-items:center;justify-content:space-between"><strong style="font-size:12px">{{ $submission->name }} · {{ $submission->email }}</strong><span class="status-label">{{ ucfirst(str_replace('_', ' ', $submission->status)) }}</span></div>
             <p>{{ $submission->message }}</p>
             <form method="post" action="{{ route('admin.content.contacts.update', $submission) }}">

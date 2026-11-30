@@ -1,7 +1,7 @@
 @extends('layouts.marketing', ['title' => 'Create a workspace — Qevanto'])
 @section('content')
 <section class="form-page"><div class="form-card"><span class="eyebrow">Get started</span><h1>Create your workspace</h1><p>Start documenting your agents and workflows with your team.</p>
-    @if($errors->any())<div class="alert" style="background:#fff1ef;color:#9e403b">Please review the highlighted details below.</div>@endif
+    @if($errors->any())<div class="alert" style="background:#fff0ec;color:#9b3c31">Please review the highlighted details below.</div>@endif
     @if(config('services.google.client_id') && config('services.google.client_secret'))
         <a class="button button-light" style="width:100%" href="{{ route('google.redirect') }}">Continue with Google</a><div class="auth-separator">or use email</div>
     @endif
