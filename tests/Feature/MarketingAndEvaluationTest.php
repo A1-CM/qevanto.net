@@ -268,6 +268,26 @@ class MarketingAndEvaluationTest extends TestCase
             'workflow_version_id' => $privateWorkflowVersion->id,
             'name' => 'Private execution record',
         ]);
+        $inconsistentWorkflowExecution = ExecutionRecord::factory()->create([
+            'workspace_id' => $workspace->id,
+            'workflow_version_id' => $privateWorkflowVersion->id,
+            'name' => 'Inconsistent workflow execution',
+        ]);
+        $inconsistentWorkflowRun = EvaluationRun::create([
+            'workspace_id' => $workspace->id,
+            'evaluation_suite_id' => $suite->id,
+            'execution_record_id' => $inconsistentWorkflowExecution->id,
+            'name' => 'Inconsistent workflow run',
+            'evaluated_at' => now(),
+            'source' => 'imported',
+        ]);
+        EvaluationResult::create(['evaluation_run_id' => $inconsistentWorkflowRun->id, 'evaluation_case_id' => $case->id, 'score' => 66, 'outcome' => 'pass']);
+        $privateAgent = AgentProfile::factory()->create(['workspace_id' => $otherWorkspace->id, 'name' => 'Private comparison agent']);
+        $privateAgentVersion = AgentVersion::create(['agent_profile_id' => $privateAgent->id, 'version_number' => 1, 'configuration' => []]);
+        EvaluationResult::create(['evaluation_run_id' => $inconsistentWorkflowRun->id, 'evaluation_case_id' => $case->id, 'agent_profile_id' => $privateAgent->id, 'agent_version_id' => $privateAgentVersion->id, 'score' => 67, 'outcome' => 'pass']);
+        $privateSuite = EvaluationSuite::create(['workspace_id' => $otherWorkspace->id, 'name' => 'Private evaluation suite', 'category' => 'Quality']);
+        $privateCase = EvaluationCase::create(['evaluation_suite_id' => $privateSuite->id, 'name' => 'Private evaluation case', 'objective' => 'Private criteria', 'criteria' => ['Private']]);
+        EvaluationResult::create(['evaluation_run_id' => $inconsistentWorkflowRun->id, 'evaluation_case_id' => $privateCase->id, 'score' => 55, 'outcome' => 'pass']);
         $crossWorkspaceRun = EvaluationRun::create([
             'workspace_id' => $workspace->id,
             'evaluation_suite_id' => $suite->id,
@@ -295,6 +315,8 @@ class MarketingAndEvaluationTest extends TestCase
             ->assertSee('Execution: Current run execution')
             ->assertDontSee('Private workflow')
             ->assertDontSee('Private execution record')
+            ->assertDontSee('Private comparison agent')
+            ->assertDontSee('Private evaluation case')
             ->assertSee('Recent 30 days')
             ->assertSee('Previous 30 days')
             ->assertSee('90.0 / 100')

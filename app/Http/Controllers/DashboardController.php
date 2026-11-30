@@ -21,7 +21,8 @@ class DashboardController extends Controller
         abort_unless($workspace && $request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
         $evaluationResults = EvaluationResult::query()
-            ->whereHas('run', fn ($query) => $query->where('workspace_id', $workspace->id));
+            ->whereHas('run', fn ($query) => $query->where('workspace_id', $workspace->id))
+            ->whereHas('evaluationCase.suite', fn ($query) => $query->where('workspace_id', $workspace->id));
         $evaluationSummary = (clone $evaluationResults)
             ->whereNotNull('score')
             ->selectRaw('AVG(score) as average_score, COUNT(*) as scored_result_count')
@@ -59,7 +60,10 @@ class DashboardController extends Controller
             'setupComplete' => ! $nextStepFound,
             'openIssues' => Issue::where('workspace_id', $workspace->id)->whereIn('status', ['open', 'in_progress'])->count(),
             'recentRuns' => ExecutionRecord::where('workspace_id', $workspace->id)->latest()->limit(5)->get(),
-            'recentEvaluations' => (clone $evaluationResults)->with(['evaluationCase', 'agent'])->latest()->limit(5)->get(),
+            'recentEvaluations' => (clone $evaluationResults)->with([
+                'evaluationCase' => fn ($query) => $query->whereHas('suite', fn ($suiteQuery) => $suiteQuery->where('workspace_id', $workspace->id)),
+                'agent' => fn ($query) => $query->where('workspace_id', $workspace->id),
+            ])->latest()->limit(5)->get(),
             'averageEvaluationScore' => $evaluationSummary?->average_score,
             'scoredEvaluationCount' => (int) ($evaluationSummary?->scored_result_count ?? 0),
             'recentIssues' => Issue::with('assignee')->where('workspace_id', $workspace->id)->whereIn('status', ['open', 'in_progress'])->latest()->limit(5)->get(),

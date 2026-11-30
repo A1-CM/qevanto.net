@@ -104,6 +104,10 @@ class WorkspaceIsolationTest extends TestCase
         $otherCase = EvaluationCase::create(['evaluation_suite_id' => $otherSuite->id, 'name' => 'Private evaluation', 'objective' => 'Private', 'criteria' => []]);
         $otherRun = EvaluationRun::create(['workspace_id' => $otherWorkspace->id, 'evaluation_suite_id' => $otherSuite->id, 'name' => 'Private run', 'source' => 'manual']);
         EvaluationResult::create(['evaluation_run_id' => $otherRun->id, 'evaluation_case_id' => $otherCase->id, 'score' => 100, 'outcome' => 'pass']);
+        $legacyRun = EvaluationRun::create(['workspace_id' => $workspace->id, 'evaluation_suite_id' => $suite->id, 'name' => 'Legacy inconsistent run', 'source' => 'manual']);
+        EvaluationResult::create(['evaluation_run_id' => $legacyRun->id, 'evaluation_case_id' => $otherCase->id, 'score' => 100, 'outcome' => 'pass']);
+        $privateAgent = AgentProfile::factory()->create(['workspace_id' => $otherWorkspace->id, 'name' => 'Private dashboard agent']);
+        EvaluationResult::create(['evaluation_run_id' => $run->id, 'evaluation_case_id' => $case->id, 'agent_profile_id' => $privateAgent->id, 'score' => null, 'outcome' => 'unscored']);
 
         $response = $this->actingAs($user)->get(route('dashboard'));
 
@@ -112,7 +116,8 @@ class WorkspaceIsolationTest extends TestCase
             ->assertViewHas('averageEvaluationScore', fn ($score): bool => (float) $score === 82.5)
             ->assertSee('82.5 / 100')
             ->assertSee('Source coverage')
-            ->assertDontSee('Private evaluation');
+            ->assertDontSee('Private evaluation')
+            ->assertDontSee('Private dashboard agent');
     }
 
     public function test_owner_can_create_an_agent_profile_and_its_first_version(): void
