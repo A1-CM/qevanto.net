@@ -33,7 +33,11 @@ class WorkspaceRecordsController extends Controller
         $workspace = $this->workspace($request->user());
         $data = $request->validate(['search' => ['nullable', 'string', 'max:120']]);
         $agents = AgentProfile::where('workspace_id', $workspace->id)
-            ->with(['versions' => fn ($query) => $query->orderByDesc('version_number')])
+            ->with([
+                'versions' => fn ($query) => $query->orderByDesc('version_number'),
+                'workflowTasks' => fn ($query) => $query->whereHas('workflowVersion.workflowDefinition', fn ($workflowQuery) => $workflowQuery->where('workspace_id', $workspace->id)),
+                'workflowTasks.workflowVersion.workflowDefinition',
+            ])
             ->when(filled($data['search'] ?? null), function ($query) use ($data): void {
                 $search = '%'.$data['search'].'%';
                 $query->where(function ($agentQuery) use ($search): void {
@@ -139,7 +143,7 @@ class WorkspaceRecordsController extends Controller
 
         return view('app.workflows', [
             'workspace' => $workspace,
-            'workflows' => WorkflowDefinition::where('workspace_id', $workspace->id)->with(['versions' => fn ($query) => $query->with('tasks.dependencies')->orderByDesc('version_number')])->latest()->paginate(15),
+            'workflows' => WorkflowDefinition::where('workspace_id', $workspace->id)->with(['creator:id,name', 'versions' => fn ($query) => $query->with('tasks.dependencies')->orderByDesc('version_number')])->latest()->paginate(15),
             'agents' => AgentProfile::where('workspace_id', $workspace->id)->orderBy('name')->get(),
         ]);
     }
@@ -151,6 +155,7 @@ class WorkspaceRecordsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:4000'],
+            'status' => ['nullable', Rule::in(['draft', 'active', 'archived'])],
             'tasks' => ['required', 'array', 'min:1', 'max:30'],
             'tasks.*.name' => ['required', 'string', 'max:120'],
             'tasks.*.description' => ['nullable', 'string', 'max:1200'],
@@ -177,6 +182,7 @@ class WorkspaceRecordsController extends Controller
                 'name' => $data['name'],
                 'slug' => Str::slug($data['name']).'-'.Str::lower(Str::random(5)),
                 'description' => $data['description'] ?? null,
+                'status' => $data['status'] ?? 'draft',
             ]);
             $version = WorkflowVersion::create([
                 'workflow_definition_id' => $workflow->id,
@@ -221,6 +227,7 @@ class WorkspaceRecordsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:4000'],
+            'status' => ['nullable', Rule::in(['draft', 'active', 'archived'])],
             'change_summary' => ['required', 'string', 'max:180'],
             'tasks' => ['required', 'array', 'min:1', 'max:30'],
             'tasks.*.name' => ['required', 'string', 'max:120'],
@@ -242,7 +249,7 @@ class WorkspaceRecordsController extends Controller
         }
 
         DB::transaction(function () use ($workflow, $data, $request, $workspace): void {
-            $workflow->update(['name' => $data['name'], 'description' => $data['description'] ?? null]);
+            $workflow->update(['name' => $data['name'], 'description' => $data['description'] ?? null, 'status' => $data['status'] ?? $workflow->status]);
             $versionNumber = (int) $workflow->versions()->max('version_number') + 1;
             $version = WorkflowVersion::create([
                 'workflow_definition_id' => $workflow->id,

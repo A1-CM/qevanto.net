@@ -29,4 +29,9 @@ class AgentProfile extends Model
     {
         return $this->hasMany(AgentVersion::class)->latest('version_number');
     }
+
+    public function workflowTasks(): HasMany
+    {
+        return $this->hasMany(WorkflowTask::class, 'agent_profile_id');
+    }
 }

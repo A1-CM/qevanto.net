@@ -24,4 +24,9 @@ class WorkflowDefinition extends Model
     {
         return $this->hasMany(WorkflowVersion::class)->latest('version_number');
     }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 }

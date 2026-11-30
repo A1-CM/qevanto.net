@@ -31,7 +31,7 @@ class DashboardController extends Controller
             'agentCount' => AgentProfile::where('workspace_id', $workspace->id)->count(),
             'workflowCount' => WorkflowDefinition::where('workspace_id', $workspace->id)->count(),
             'runCount' => ExecutionRecord::where('workspace_id', $workspace->id)->count(),
-            'openIssues' => Issue::where('workspace_id', $workspace->id)->where('status', 'open')->count(),
+            'openIssues' => Issue::where('workspace_id', $workspace->id)->whereIn('status', ['open', 'in_progress'])->count(),
             'recentRuns' => ExecutionRecord::where('workspace_id', $workspace->id)->latest()->limit(5)->get(),
             'recentEvaluations' => (clone $evaluationResults)->with(['evaluationCase', 'agent'])->latest()->limit(5)->get(),
             'averageEvaluationScore' => $evaluationSummary?->average_score,

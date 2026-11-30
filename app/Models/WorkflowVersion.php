@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\WorkflowVersionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkflowVersion extends Model
@@ -17,5 +18,10 @@ class WorkflowVersion extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(WorkflowTask::class)->orderBy('position');
+    }
+
+    public function workflowDefinition(): BelongsTo
+    {
+        return $this->belongsTo(WorkflowDefinition::class);
     }
 }

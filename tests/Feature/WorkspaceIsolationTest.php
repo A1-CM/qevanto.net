@@ -56,12 +56,15 @@ class WorkspaceIsolationTest extends TestCase
         AgentProfile::factory()->create(['workspace_id' => $workspace->id]);
         AgentProfile::factory()->create(['workspace_id' => $otherWorkspace->id]);
         ExecutionRecord::factory()->create(['workspace_id' => $otherWorkspace->id]);
+        Issue::create(['workspace_id' => $workspace->id, 'title' => 'Needs follow-up', 'severity' => 'medium', 'status' => 'in_progress']);
+        Issue::create(['workspace_id' => $otherWorkspace->id, 'title' => 'Private issue', 'severity' => 'high', 'status' => 'open']);
 
         $response = $this->actingAs($user)->get(route('dashboard'));
 
         $response->assertOk();
         $response->assertViewHas('agentCount', 1);
         $response->assertViewHas('runCount', 0);
+        $response->assertViewHas('openIssues', 1);
         $response->assertSee('Your first run starts with a record.');
     }
 
@@ -364,11 +367,13 @@ class WorkspaceIsolationTest extends TestCase
         $workspace = Workspace::factory()->create();
         $workspace->members()->attach($user, ['role' => 'Workflow Manager']);
         $user->update(['current_workspace_id' => $workspace->id]);
+        $agent = AgentProfile::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Research analyst']);
 
         $response = $this->actingAs($user)->post(route('workspace.workflows.store'), [
             'name' => 'Research and review',
+            'status' => 'active',
             'tasks' => [
-                ['name' => 'Gather sources', 'stage' => 'process'],
+                ['name' => 'Gather sources', 'stage' => 'process', 'agent_profile_id' => $agent->id],
                 ['name' => 'Review sources', 'stage' => 'review', 'depends_on' => ['0'], 'dependency_condition' => 'failed', 'completion_condition' => 'A reviewer confirms the cited sources.'],
             ],
         ]);
@@ -376,12 +381,14 @@ class WorkspaceIsolationTest extends TestCase
         $response->assertSessionHas('status', 'Workflow and first version saved.');
         $this->assertDatabaseCount('workflow_tasks', 2);
         $this->assertDatabaseCount('workflow_dependencies', 1);
+        $this->assertDatabaseHas('workflow_definitions', ['name' => 'Research and review', 'status' => 'active', 'created_by' => $user->id]);
         $this->assertDatabaseHas('workflow_dependencies', ['condition' => 'failed']);
         $this->assertDatabaseHas('workflow_tasks', ['name' => 'Review sources', 'conditions' => json_encode(['completion_condition' => 'A reviewer confirms the cited sources.'])]);
 
         $workflow = WorkflowDefinition::where('workspace_id', $workspace->id)->firstOrFail();
         $this->actingAs($user)->patch(route('workspace.workflows.update', $workflow), [
             'name' => 'Research and review',
+            'status' => 'archived',
             'change_summary' => 'Added a more specific review step',
             'tasks' => [
                 ['name' => 'Gather sources', 'stage' => 'process'],
@@ -390,8 +397,15 @@ class WorkspaceIsolationTest extends TestCase
         ])->assertSessionHas('status', 'Workflow updated and a new version recorded.');
 
         $this->assertDatabaseHas('workflow_versions', ['workflow_definition_id' => $workflow->id, 'version_number' => 2]);
+        $this->assertDatabaseHas('workflow_definitions', ['id' => $workflow->id, 'status' => 'archived']);
         $this->assertDatabaseCount('workflow_dependencies', 2);
-        $this->get(route('workspace.workflows'))->assertOk()->assertSee('Edit workflow and record a new version')->assertSee('Review sources');
+        $firstWorkflowVersion = $workflow->versions()->where('version_number', 1)->firstOrFail();
+        $this->assertDatabaseHas('workflow_tasks', ['workflow_version_id' => $firstWorkflowVersion->id, 'agent_profile_id' => $agent->id]);
+        $this->assertSame(1, $agent->workflowTasks()->count());
+        $agentWithTasks = AgentProfile::with('workflowTasks.workflowVersion.workflowDefinition')->findOrFail($agent->id);
+        $this->assertSame('Research and review', $agentWithTasks->workflowTasks->first()->workflowVersion->workflowDefinition->name);
+        $this->get(route('workspace.workflows'))->assertOk()->assertSee('Edit workflow and record a new version')->assertSee('Review sources')->assertSee($user->name);
+        $this->get(route('workspace.agents'))->assertOk()->assertSee('Research and review');
 
         $futureDependencyResponse = $this->from(route('workspace.workflows'))->actingAs($user)->post(route('workspace.workflows.store'), [
             'name' => 'Circular task map',
