@@ -143,15 +143,37 @@ class MarketingAndEvaluationTest extends TestCase
             ->assertSee('Contact the team');
     }
 
-    public function test_pricing_page_exposes_monthly_and_annual_options_without_claiming_live_checkout(): void
+    public function test_pricing_page_shows_indicative_plan_rates_and_a_prefilled_team_request(): void
     {
         $this->get(route('pricing'))
             ->assertOk()
             ->assertSee('data-billing-period="monthly"', false)
             ->assertSee('data-billing-period="annual"', false)
+            ->assertSee('$29')
+            ->assertSee('$290')
+            ->assertSee('href="'.route('contact', ['plan' => 'team']).'"', false)
             ->assertSee('Frequently asked questions')
-            ->assertSee('No payment provider or recurring charge is configured yet.')
-            ->assertDontSee('Buy now');
+            ->assertSee('paid checkout is not active');
+
+        $this->get(route('contact', ['plan' => 'team']))
+            ->assertOk()
+            ->assertSee('support@qevanto.net')
+            ->assertSee('38, Hospital Street')
+            ->assertSee('555 West Fifth Street')
+            ->assertSee('Pricing and plans')
+            ->assertSee('I am interested in the Team plan at $29 per workspace per month or $290 per year.');
+
+        $this->post(route('contact.store'), [
+            'name' => 'Pricing Inquiry',
+            'email' => 'pricing@example.test',
+            'topic' => 'Pricing and plans',
+            'message' => 'I am interested in the Team plan at $29 per workspace per month or $290 per year.',
+        ])->assertSessionHas('status', 'Thanks for reaching out. Your message is in our queue.');
+
+        $this->assertDatabaseHas('contact_submissions', [
+            'email' => 'pricing@example.test',
+            'topic' => 'Pricing and plans',
+        ]);
     }
 
     public function test_public_blog_starts_with_five_published_2026_articles(): void

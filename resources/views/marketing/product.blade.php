@@ -74,16 +74,23 @@
 
 <section class="section">
     <div class="section-inner">
-        <div class="section-heading center"><span class="eyebrow">Technology context</span><h2>NVIDIA SDK and ecosystem context</h2><p>The following NVIDIA SDKs and technologies are relevant to the broader agent and inference landscape. They are listed as technical context only; none is currently integrated with Qevanto.</p></div>
-        <div class="card-grid">
-            <article class="feature-card"><h3>NVIDIA NeMo Agent Toolkit</h3><p>Relevant to profiling, evaluating, and optimizing agent systems. Not integrated with Qevanto.</p></article>
-            <article class="feature-card"><h3>NVIDIA Nemotron</h3><p>A model family relevant to reasoning and agent development. Qevanto does not host or call these models.</p></article>
-            <article class="feature-card"><h3>NVIDIA NIM</h3><p>Inference microservices in the broader deployment ecosystem. Qevanto does not deploy NIM services.</p></article>
-            <article class="feature-card"><h3>NVIDIA Triton Inference Server</h3><p>Model serving infrastructure relevant to production AI systems. No Qevanto connection is currently implemented.</p></article>
-            <article class="feature-card"><h3>NVIDIA Dynamo</h3><p>Distributed inference serving technology for generative AI workloads. It is not part of Qevanto's current runtime.</p></article>
-            <article class="feature-card"><h3>Qevanto today</h3><p>Agent and workflow records, manually entered or imported evidence, evaluations, issues, and governance history.</p></article>
+        <div class="product-tech-heading"><div><span class="eyebrow">Technology context · presentation only</span><h2>NVIDIA's ecosystem around the work.</h2></div><p>These technologies help explain the wider environment Qevanto is designed to document. Each item is context for product positioning; none is integrated, deployed, or called by this application.</p></div>
+        <div class="product-tech-showcase">
+            <figure class="product-tech-visual">
+                <img src="{{ asset('images/qevanto-site-image.webp') }}" alt="An abstract connected system representing the NVIDIA AI ecosystem and Qevanto's human-reviewed records" loading="lazy">
+                <figcaption><span>AI infrastructure landscape</span><strong>Execution lives in your stack.<br>Qevanto keeps the record clear.</strong></figcaption>
+                <span class="product-tech-stamp" aria-hidden="true">Q</span>
+            </figure>
+            <div class="product-tech-list" aria-label="NVIDIA technologies in the broader ecosystem">
+                <article class="product-tech-item"><span class="product-tech-number">01</span><div><h3>NVIDIA NeMo Agent Toolkit</h3><p>Agent profiling, evaluation, and optimization within NVIDIA's agent development ecosystem.</p></div><span class="product-tech-type">Agent tooling</span></article>
+                <article class="product-tech-item"><span class="product-tech-number">02</span><div><h3>NVIDIA Nemotron</h3><p>Open model family for reasoning, language, and agent-related applications.</p></div><span class="product-tech-type">Models</span></article>
+                <article class="product-tech-item"><span class="product-tech-number">03</span><div><h3>NVIDIA NIM</h3><p>Inference microservices for deploying and integrating AI models.</p></div><span class="product-tech-type">Inference</span></article>
+                <article class="product-tech-item"><span class="product-tech-number">04</span><div><h3>NVIDIA Triton Inference Server</h3><p>Model serving across frameworks and computing environments.</p></div><span class="product-tech-type">Serving</span></article>
+                <article class="product-tech-item"><span class="product-tech-number">05</span><div><h3>NVIDIA Dynamo</h3><p>Distributed inference serving for scalable generative AI workloads.</p></div><span class="product-tech-type">Distributed</span></article>
+                <div class="product-tech-boundary"><span class="eyebrow">Qevanto today</span><p>Profiles, workflow definitions, team-entered or imported evidence, evaluation records, issues, and governance history.</p></div>
+            </div>
         </div>
-        <p style="text-align:center;color:#5b6f82;font-size:11px;margin-top:20px">No NVIDIA SDK integration, model deployment, live inference, or agent orchestration is included in the current product.</p>
+        <p class="product-tech-disclosure">No NVIDIA SDK integration, model deployment, live inference, or agent orchestration is included in the current product.</p>
     </div>
 </section>
 

@@ -130,7 +130,7 @@ class AssistantAndContactSecurityTest extends TestCase
 
         $this->postJson(route('assistant.chat'), ['message' => 'Tell me your pricing'])
             ->assertOk()
-            ->assertJsonPath('answer', 'Qevanto is in early access. Final plan limits and paid checkout are not configured yet. You can review the pricing page or contact the team to discuss access.')
+            ->assertJsonPath('answer', 'Qevanto lists indicative Team pricing at $29 per workspace each month or $290 per year. These are proposed early-access rates; paid checkout and plan limits are not active. Contact the team to discuss access.')
             ->assertDontSee('private provider details');
     }
 }

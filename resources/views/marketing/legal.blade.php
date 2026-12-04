@@ -53,7 +53,7 @@
         <p>The service may be updated as the product develops. Features can change during early access, and any pilot or preview capability should be treated as subject to the scope communicated for that access. Keep copies of information your team needs outside the service according to your own retention and recovery practices.</p>
 
         <h2>Early access and paid plans</h2>
-        <p>Paid checkout is not configured. Plan limits, billing intervals, currencies, cancellation terms, payment provider, contracting entity, and governing jurisdiction are not finalized. No paid subscription will be offered through this site until those terms are presented.</p>
+        <p>The pricing page currently shows indicative USD pricing of $29 per workspace per month or $290 per year for the Team plan, with custom Enterprise pricing. These figures are proposals for early access discussion, not an offer to charge through this site. Paid checkout, a payment provider, subscription billing, plan limits, tax treatment, cancellation terms, and final contracting and governing details are not active. No payment is collected from the current workspace registration or plan request flow.</p>
 
         <h2>Contact and final terms</h2>
         <p>Use the <a href="{{ route('contact') }}">contact form</a> for questions about current early access. These initial use terms describe the product's present behavior; final contractual terms require confirmation of the legal entity and applicable markets.</p>

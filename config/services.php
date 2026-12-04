@@ -53,6 +53,7 @@ return [
 
     'contact' => [
         'inbox' => env('QEVANTO_CONTACT_TO_EMAIL'),
+        'support_email' => env('QEVANTO_SUPPORT_EMAIL', 'support@qevanto.net'),
     ],
 
 ];

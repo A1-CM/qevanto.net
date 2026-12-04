@@ -1,6 +1,99 @@
 const consentKey = 'qevanto-cookie-choice';
 const banner = document.querySelector('#consent-banner');
 const optionalAnalytics = document.querySelector('#optional-analytics');
+const mobileMenu = document.querySelector('#mobile-menu');
+const mobileMenuToggle = document.querySelector('#mobile-menu-toggle');
+const mobileMenuClose = document.querySelector('#mobile-menu-close');
+const pageScrollProgress = document.querySelector('#page-scroll-progress');
+
+let scrollProgressFrame = 0;
+const updatePageScrollProgress = () => {
+    scrollProgressFrame = 0;
+
+    if (!pageScrollProgress) {
+        return;
+    }
+
+    const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0;
+    pageScrollProgress.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
+};
+
+const queuePageScrollProgressUpdate = () => {
+    if (!scrollProgressFrame) {
+        scrollProgressFrame = window.requestAnimationFrame(updatePageScrollProgress);
+    }
+};
+
+window.addEventListener('scroll', queuePageScrollProgressUpdate, { passive: true });
+window.addEventListener('resize', queuePageScrollProgressUpdate);
+queuePageScrollProgressUpdate();
+
+const closeMobileMenu = (restoreFocus = true) => {
+    if (!mobileMenu || !mobileMenuToggle) {
+        return;
+    }
+
+    mobileMenu.hidden = true;
+    document.body.classList.remove('mobile-menu-open');
+    document.documentElement.classList.remove('mobile-menu-open');
+    mobileMenuToggle.setAttribute('aria-expanded', 'false');
+    mobileMenuToggle.setAttribute('aria-label', 'Open navigation menu');
+
+    if (restoreFocus) {
+        mobileMenuToggle.focus();
+    }
+};
+
+const openMobileMenu = () => {
+    if (!mobileMenu || !mobileMenuToggle) {
+        return;
+    }
+
+    mobileMenu.hidden = false;
+    document.body.classList.add('mobile-menu-open');
+    document.documentElement.classList.add('mobile-menu-open');
+    mobileMenuToggle.setAttribute('aria-expanded', 'true');
+    mobileMenuToggle.setAttribute('aria-label', 'Close navigation menu');
+    mobileMenuClose?.focus();
+};
+
+mobileMenuToggle?.addEventListener('click', () => {
+    mobileMenu?.hidden ? openMobileMenu() : closeMobileMenu(false);
+});
+mobileMenuClose?.addEventListener('click', () => closeMobileMenu());
+mobileMenu?.addEventListener('click', (event) => {
+    if (event.target === mobileMenu) {
+        closeMobileMenu();
+    }
+});
+mobileMenu?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => closeMobileMenu(false));
+});
+mobileMenu?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMobileMenu();
+        return;
+    }
+
+    if (event.key !== 'Tab') {
+        return;
+    }
+
+    const focusableElements = [...mobileMenu.querySelectorAll('a[href], button:not(:disabled)')];
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements.at(-1);
+
+    if (event.shiftKey && document.activeElement === firstElement) {
+        event.preventDefault();
+        lastElement?.focus();
+    } else if (!event.shiftKey && document.activeElement === lastElement) {
+        event.preventDefault();
+        firstElement?.focus();
+    }
+});
+
 const getCookieChoice = () => {
     try {
         return window.localStorage.getItem(consentKey);
@@ -23,6 +116,7 @@ const openConsent = () => {
 
     banner.hidden = false;
     document.body.classList.add('consent-open');
+    document.documentElement.classList.add('consent-open');
     banner.querySelector('[data-consent="essential"]')?.focus();
 };
 
@@ -33,6 +127,7 @@ const closeConsent = () => {
 
     banner.hidden = true;
     document.body.classList.remove('consent-open');
+    document.documentElement.classList.remove('consent-open');
 };
 
 const updateCookieStatus = (choice) => {
@@ -102,8 +197,16 @@ document.querySelectorAll('[data-billing-period]').forEach((button) => {
 
         document.querySelectorAll('[data-billing-label]').forEach((label) => {
             label.textContent = period === 'annual'
-                ? 'Annual billing details will be announced before checkout.'
-                : 'Monthly billing details will be announced before checkout.';
+                ? 'Per workspace per year. Indicative price; paid checkout is not active.'
+                : 'Per workspace per month. Indicative price; paid checkout is not active.';
+        });
+
+        document.querySelectorAll('[data-plan-price]').forEach((price) => {
+            price.textContent = period === 'annual' ? price.dataset.annual : price.dataset.monthly;
+        });
+
+        document.querySelectorAll('[data-plan-period]').forEach((label) => {
+            label.textContent = period === 'annual' ? '/ year' : '/ month';
         });
     });
 });
