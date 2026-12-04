@@ -42,10 +42,7 @@
             <div class="field"><label for="topic">What would you like to discuss?</label><select id="topic" name="topic"><option value="">Choose a topic</option>@foreach(['Product overview', 'Pricing and plans', 'Team access', 'Enterprise needs', 'Partnership', 'Other'] as $topic)<option @selected(old('topic', request()->query('plan') === 'team' ? 'Pricing and plans' : (request()->query('plan') === 'enterprise' ? 'Enterprise needs' : '')) === $topic)>{{ $topic }}</option>@endforeach</select></div>
             <div class="field"><label for="message">Message</label><textarea id="message" name="message" placeholder="What are you trying to understand or improve?" required>{{ old('message', request()->query('plan') === 'team' ? 'I am interested in the Team plan at $29 per workspace per month or $290 per year.' : (request()->query('plan') === 'enterprise' ? 'I would like to discuss Enterprise pricing and requirements.' : '')) }}</textarea>@error('message')<div class="form-error">{{ $message }}</div>@enderror</div>
             <div style="position:absolute;left:-10000px" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-            @if(config('services.turnstile.site_key'))
-                <div class="field"><div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="light"></div>@error('cf-turnstile-response')<div class="form-error">{{ $message }}</div>@enderror</div>
-                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-            @endif
+            <x-turnstile-widget />
             <button class="button button-dark" type="submit" style="width:100%">Send message <span aria-hidden="true">→</span></button>
         </form>
     </div>

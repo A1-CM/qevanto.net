@@ -10,6 +10,8 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        config()->set('services.turnstile.site_key', null);
+        config()->set('services.turnstile.secret_key', null);
         $this->withoutVite();
     }
 }

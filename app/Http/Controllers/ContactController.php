@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
@@ -32,17 +31,7 @@ class ContactController extends Controller
             'website' => ['nullable', 'max:0'],
         ]);
 
-        if (! $turnstile->isConfigured() && app()->environment('production')) {
-            abort(503, 'Contact verification is not configured. Please try again later.');
-        }
-
-        if ($turnstile->isConfigured()) {
-            $token = $request->validate(['cf-turnstile-response' => ['required', 'string', 'max:2048']])['cf-turnstile-response'];
-
-            if (! $turnstile->verify($token, $request->ip())) {
-                throw ValidationException::withMessages(['cf-turnstile-response' => 'Please complete the human verification and try again.']);
-            }
-        }
+        $turnstile->validateRequest($request);
 
         $key = 'contact:'.$request->ip();
         abort_if(RateLimiter::tooManyAttempts($key, 3), 429, 'Please wait before sending another message.');

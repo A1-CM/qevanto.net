@@ -1,6 +1,3 @@
-<div>
-    <!-- We must ship. - Taylor Otwell -->
-</div>
 <div class="consent-overlay" id="consent-banner" hidden>
     <section class="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="consent-title" aria-describedby="consent-description">
         <img class="consent-image" src="{{ asset('images/qevanto-site-image.webp') }}" alt="">

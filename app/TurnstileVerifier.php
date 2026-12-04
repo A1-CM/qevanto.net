@@ -3,8 +3,10 @@
 namespace App;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class TurnstileVerifier
 {
@@ -13,6 +15,25 @@ class TurnstileVerifier
     public function isConfigured(): bool
     {
         return filled(config('services.turnstile.site_key')) && filled(config('services.turnstile.secret_key'));
+    }
+
+    public function validateRequest(Request $request): void
+    {
+        if (! $this->isConfigured()) {
+            abort_if(app()->environment('production'), 503, 'Human verification is not configured. Please try again later.');
+
+            return;
+        }
+
+        $token = $request->validate([
+            'cf-turnstile-response' => ['required', 'string', 'max:2048'],
+        ])['cf-turnstile-response'];
+
+        if (! $this->verify($token, $request->ip())) {
+            throw ValidationException::withMessages([
+                'cf-turnstile-response' => 'Please complete the human verification and try again.',
+            ]);
+        }
     }
 
     public function verify(string $token, ?string $remoteIp = null): bool
