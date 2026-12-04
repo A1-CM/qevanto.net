@@ -16,7 +16,6 @@
 <header class="topbar">
     <a class="brand" href="{{ route('home') }}" @if (request()->routeIs('home')) aria-current="page" @endif><span class="brand-mark">q</span>qevanto</a>
     <nav class="nav-links" aria-label="Main navigation">
-        <a href="{{ route('product') }}" @class(['is-active' => request()->routeIs('product')]) @if (request()->routeIs('product')) aria-current="page" @endif>Product</a>
         <a href="{{ route('use-cases') }}" @class(['is-active' => request()->routeIs('use-cases')]) @if (request()->routeIs('use-cases')) aria-current="page" @endif>Use cases</a>
         <a href="{{ route('pricing') }}" @class(['is-active' => request()->routeIs('pricing')]) @if (request()->routeIs('pricing')) aria-current="page" @endif>Pricing</a>
         <a href="{{ route('blog.index') }}" @class(['is-active' => request()->routeIs('blog.*')]) @if (request()->routeIs('blog.*')) aria-current="page" @endif>Blog</a>
@@ -24,7 +23,7 @@
     </nav>
     <div class="nav-actions">
         @auth<a class="button button-light button-sm" href="{{ route('dashboard') }}">Workspace</a>@endauth
-        <a class="button button-dark button-sm" href="{{ route('product') }}">Explore product <span aria-hidden="true">→</span></a>
+        <a class="button button-dark button-sm" href="{{ route('product') }}">Explore Qevanto Weave <span aria-hidden="true">→</span></a>
     </div>
     <button class="mobile-menu-toggle" id="mobile-menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="Open navigation menu">
         <span aria-hidden="true"></span><span aria-hidden="true"></span>
@@ -45,13 +44,13 @@
             <img src="{{ asset('images/qevanto-site-image.webp') }}" alt="Abstract Qevanto artwork">
         </div>
         <nav class="mobile-menu-links" aria-label="Mobile navigation">
-            <a href="{{ route('product') }}" @class(['is-active' => request()->routeIs('product')]) @if (request()->routeIs('product')) aria-current="page" @endif><span>01</span>Product<i aria-hidden="true">↗</i></a>
-            <a href="{{ route('use-cases') }}" @class(['is-active' => request()->routeIs('use-cases')]) @if (request()->routeIs('use-cases')) aria-current="page" @endif><span>02</span>Use cases<i aria-hidden="true">↗</i></a>
-            <a href="{{ route('pricing') }}" @class(['is-active' => request()->routeIs('pricing')]) @if (request()->routeIs('pricing')) aria-current="page" @endif><span>03</span>Pricing<i aria-hidden="true">↗</i></a>
-            <a href="{{ route('blog.index') }}" @class(['is-active' => request()->routeIs('blog.*')]) @if (request()->routeIs('blog.*')) aria-current="page" @endif><span>04</span>Field notes<i aria-hidden="true">↗</i></a>
-            <a href="{{ route('contact') }}" @class(['is-active' => request()->routeIs('contact')]) @if (request()->routeIs('contact')) aria-current="page" @endif><span>05</span>Contact<i aria-hidden="true">↗</i></a>
+            <a href="{{ route('use-cases') }}" @class(['is-active' => request()->routeIs('use-cases')]) @if (request()->routeIs('use-cases')) aria-current="page" @endif><span>01</span>Use cases<i aria-hidden="true">↗</i></a>
+            <a href="{{ route('pricing') }}" @class(['is-active' => request()->routeIs('pricing')]) @if (request()->routeIs('pricing')) aria-current="page" @endif><span>02</span>Pricing<i aria-hidden="true">↗</i></a>
+            <a href="{{ route('blog.index') }}" @class(['is-active' => request()->routeIs('blog.*')]) @if (request()->routeIs('blog.*')) aria-current="page" @endif><span>03</span>Field notes<i aria-hidden="true">↗</i></a>
+            <a href="{{ route('contact') }}" @class(['is-active' => request()->routeIs('contact')]) @if (request()->routeIs('contact')) aria-current="page" @endif><span>04</span>Contact<i aria-hidden="true">↗</i></a>
         </nav>
         <div class="mobile-menu-actions">
+            <a class="button button-light" href="{{ route('product') }}">Explore Qevanto Weave <span aria-hidden="true">→</span></a>
             @auth
                 <a class="button button-lime" href="{{ route('dashboard') }}">Open workspace <span aria-hidden="true">→</span></a>
             @else
@@ -70,7 +69,7 @@
 <footer class="site-footer">
     <div class="footer-inner">
         <div><a class="brand" href="{{ route('home') }}"><span class="brand-mark">q</span>qevanto</a><p class="footer-note">A clearer way to operate AI agents.</p></div>
-        <nav class="footer-links" aria-label="Footer navigation"><a href="{{ route('product') }}">Product</a><a href="{{ route('pricing') }}">Pricing</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('contact') }}">Contact</a><a href="{{ route('privacy') }}">Privacy</a><a href="{{ route('terms') }}">Terms</a></nav>
+        <nav class="footer-links" aria-label="Footer navigation"><a href="{{ route('product') }}">Qevanto Weave</a><a href="{{ route('pricing') }}">Pricing</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('contact') }}">Contact</a><a href="{{ route('privacy') }}">Privacy</a><a href="{{ route('terms') }}">Terms</a></nav>
         <span class="footer-note">© {{ now()->year }} Qevanto</span>
     </div>
 </footer>

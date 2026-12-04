@@ -4,9 +4,9 @@
 <section class="hero">
     <div class="hero-grid">
         <div><span class="eyebrow"><span class="eyebrow-dot"></span> Agent operations workspace</span>
-            <h1>AI work is moving fast. <em>Make it understandable.</em></h1>
+            <h1>Qevanto Weave makes every agent workflow easier to understand.</h1>
             <p class="hero-copy">Qevanto gives your team one clear place to document agents, map how work moves, record what happened, and evaluate results with evidence.</p>
-            <div class="hero-buttons"><a class="button button-dark" href="{{ route('product') }}">Explore the product <span>→</span></a><a class="button button-light" href="{{ route('contact') }}">Talk to our team</a></div>
+            <div class="hero-buttons"><a class="button button-dark" href="{{ route('product') }}">Explore Qevanto Weave <span>→</span></a><a class="button button-light" href="{{ route('contact') }}">Talk to our team</a></div>
             <p class="hero-note">Designed for human oversight. Execution records are manual or imported.</p>
         </div>
         <figure class="hero-image">
@@ -45,7 +45,7 @@
     </div>
 </div></section>
 <section class="section"><div class="section-inner split">
-    <div><span class="eyebrow">A practical operating loop</span><h2>Every useful improvement starts with a traceable record.</h2><p>Qevanto helps teams agree on what was configured, what should happen, what did happen, and what the evidence says.</p><ul class="list-check"><li>Keep agent and workflow versions in view</li><li>Record execution evidence manually or by import</li><li>Compare evaluation results across versions</li><li>Capture issues, ownership, and next steps</li></ul><a class="button button-dark" href="{{ route('product') }}">See how it fits together →</a></div>
+    <div><span class="eyebrow">A practical operating loop</span><h2>Every useful improvement starts with a traceable record.</h2><p>Qevanto Weave helps teams agree on what was configured, what should happen, what did happen, and what the evidence says.</p><ul class="list-check"><li>Keep agent and workflow versions in view</li><li>Record execution evidence manually or by import</li><li>Compare evaluation results across versions</li><li>Capture issues, ownership, and next steps</li></ul><a class="button button-dark" href="{{ route('product') }}">See Qevanto Weave →</a></div>
     <figure class="home-flow-visual">
         <img src="{{ asset('images/qevanto-site-image.webp') }}" alt="Four linked stages represent agent configuration, workflow design, recorded execution, and evaluation" loading="lazy">
         <figcaption>
@@ -55,14 +55,14 @@
     </figure>
 </div></section>
 @if($testimonials->isNotEmpty())<section class="section section-soft"><div class="section-inner"><div class="section-heading"><span class="eyebrow">From the community</span><h2>Teams building with more clarity.</h2></div><div class="quote-grid">@foreach($testimonials as $testimonial)<article class="quote-card"><blockquote>“{{ $testimonial->quote }}”</blockquote><p><strong>{{ $testimonial->name }}</strong>@if($testimonial->role), {{ $testimonial->role }}@endif @if($testimonial->company), {{ $testimonial->company }}@endif</p></article>@endforeach</div></div></section>@endif
-<section class="section section-soft"><div class="section-inner split"><div><span class="eyebrow">Technology context</span><h2>Built for the AgentOps landscape, with honest boundaries.</h2><p>Qevanto is designed to sit beside the tools that teams already use to build and run AI systems. The initial product focuses on the operating record around those systems: profiles, workflow definitions, reported execution evidence, evaluation results, and human decisions.</p><p>The product page names relevant NVIDIA SDKs and technologies as ecosystem context. Those mentions describe where Qevanto may fit conceptually; they do not signal a current SDK integration, provider connection, model deployment, or inference service.</p><a class="button button-light" href="{{ route('product') }}">See the product and NVIDIA technology context →</a></div><div class="feature-card"><span class="eyebrow">Qevanto today</span><h3>Keep systems separate. Keep decisions connected.</h3><p>Document how your team works without implying that Qevanto executes or observes a runtime it is not connected to. Review the source of every run record and the criteria behind every evaluation.</p></div></div></section>
+<section class="section section-soft"><div class="section-inner split"><div><span class="eyebrow">Technology context</span><h2>Built for the AgentOps landscape, with honest boundaries.</h2><p>Qevanto is designed to sit beside the tools that teams already use to build and run AI systems. The initial product focuses on the operating record around those systems: profiles, workflow definitions, reported execution evidence, evaluation results, and human decisions.</p><p>The Qevanto Weave guide names relevant NVIDIA SDKs and technologies as ecosystem context. Those mentions describe where Qevanto may fit conceptually; they do not signal a current SDK integration, provider connection, model deployment, or inference service.</p><a class="button button-light" href="{{ route('product') }}">See Qevanto Weave and its technology context →</a></div><div class="feature-card"><span class="eyebrow">Qevanto today</span><h3>Keep systems separate. Keep decisions connected.</h3><p>Document how your team works without implying that Qevanto executes or observes a runtime it is not connected to. Review the source of every run record and the criteria behind every evaluation.</p></div></div></section>
 <section class="section"><div class="section-inner">
     <div class="section-heading center"><span class="eyebrow">Frequently asked</span><h2>Clear answers for a new operating layer.</h2><p>Start with the boundaries of the product and the information your team can record.</p></div>
     <div class="home-faq">
         <details><summary>Does Qevanto run or orchestrate AI agents?</summary><p>No. Qevanto stores configurations and workflow definitions and organizes evidence that your team enters or imports. Execution remains in the systems your team already uses.</p></details>
         <details><summary>Can we connect our existing workflow and evaluation tools?</summary><p>Provider and runtime integrations are not part of the initial release. Teams can record information manually or import supported execution evidence, while the product roadmap is reviewed separately.</p></details>
-        <details><summary>What should we explore first?</summary><p>Start with the <a href="{{ route('product') }}">product guide</a> to see how agent profiles, workflow definitions, run records, and evaluation reviews fit together.</p></details>
+        <details><summary>What should we explore first?</summary><p>Start with the <a href="{{ route('product') }}">Qevanto Weave guide</a> to see how agent profiles, workflow definitions, run records, and evaluation reviews fit together.</p></details>
     </div>
 </div></section>
-<section class="section"><div class="section-inner"><div class="cta-band"><div><h2>Bring your AI operations into focus.</h2><p>See how a shared operating record can support the work your team already does.</p></div><a class="button button-dark" href="{{ route('product') }}">Explore the product →</a></div></div></section>
+<section class="section"><div class="section-inner"><div class="cta-band"><div><h2>Bring your AI operations into focus.</h2><p>See how a shared operating record can support the work your team already does.</p></div><a class="button button-dark" href="{{ route('product') }}">Explore Qevanto Weave →</a></div></div></section>
 @endsection

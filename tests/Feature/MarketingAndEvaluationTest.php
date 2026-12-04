@@ -115,7 +115,7 @@ class MarketingAndEvaluationTest extends TestCase
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Explore the product')
+            ->assertSee('Explore Qevanto Weave')
             ->assertSee('href="'.route('product').'"', false)
             ->assertSee('AI engineers')
             ->assertSee('Platform and AgentOps teams')

@@ -1,9 +1,9 @@
-@extends('layouts.marketing', ['title' => 'Product — Qevanto', 'description' => 'A team workspace for documenting AI agents, mapping workflows, recording execution evidence, and evaluating outcomes.'])
+@extends('layouts.marketing', ['title' => 'Qevanto Weave — AI operations workspace', 'description' => 'Qevanto Weave is a team workspace for documenting AI agents, mapping workflows, recording execution evidence, and evaluating outcomes.'])
 
 @section('content')
 <section class="page-hero">
-    <span class="eyebrow"><span class="eyebrow-dot"></span> The Qevanto product</span>
-    <h1>Make every agent workflow easier to understand.</h1>
+    <span class="eyebrow"><span class="eyebrow-dot"></span> Qevanto Weave · Agent operations workspace</span>
+    <h1>A clear map for every agent workflow.</h1>
     <p>Bring agent context, workflow decisions, recorded outcomes, and evaluation evidence into one workspace your team can review together.</p>
     <div class="hero-buttons" style="justify-content:center"><a class="button button-dark" href="{{ route('register') }}">Create a workspace <span aria-hidden="true">→</span></a><a class="button button-light" href="{{ route('pricing') }}">Explore plans</a></div>
     <p class="article-meta">Already have a workspace? <a href="{{ route('login') }}">Sign in</a></p>

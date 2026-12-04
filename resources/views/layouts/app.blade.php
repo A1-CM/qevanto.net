@@ -55,7 +55,7 @@
                 <a @class(['active' => request()->routeIs('admin.content.*')]) @if (request()->routeIs('admin.content.*')) aria-current="page" @endif href="{{ route('admin.content.index') }}"><span class="nav-icon">✎</span><span>Site content</span></a>
             @endif
         </nav>
-        <div class="sidebar-footer-card"><span class="sidebar-footer-orbit">✧</span><strong>Make the work visible.</strong><small>Keep your team’s AI operations documented and reviewable.</small><a href="{{ route('product') }}">Explore Qevanto <span>↗</span></a></div>
+        <div class="sidebar-footer-card"><span class="sidebar-footer-orbit">✧</span><strong>Make the work visible.</strong><small>Keep your team’s AI operations documented and reviewable.</small><a href="{{ route('product') }}">Explore Qevanto Weave <span>↗</span></a></div>
         <div class="sidebar-footer-meta"><span class="workspace-online-dot"></span>Workspace records stay in your team</div>
     </aside>
 
