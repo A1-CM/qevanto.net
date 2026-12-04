@@ -62,7 +62,7 @@
     <div class="app-main">
         <header class="app-topbar">
             <div class="topbar-start">
-                <button class="workspace-menu-toggle" type="button" data-sidebar-toggle aria-expanded="false" aria-controls="workspace-sidebar" aria-label="Open mobile workspace navigation"><span></span><span></span><span></span></button>
+                <button class="workspace-menu-toggle" type="button" data-sidebar-toggle aria-expanded="false" aria-controls="workspace-sidebar" aria-label="Open Mobile workspace navigation"><span></span><span></span><span></span></button>
                 <div class="topbar-breadcrumb"><span>Workspace</span><span class="breadcrumb-slash">/</span><strong>{{ \Illuminate\Support\Str::before($title ?? 'Overview', ' —') }}</strong></div>
             </div>
             <div class="topbar-actions">

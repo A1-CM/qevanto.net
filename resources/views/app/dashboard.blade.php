@@ -74,7 +74,7 @@
 <div class="overview-bottom-grid">
     <section class="panel overview-version-panel"><div class="overview-panel-heading"><div><span class="panel-eyebrow">CHANGE HISTORY</span><h2>Agent configuration changes</h2></div><a class="panel-more-link" href="{{ route('workspace.agents') }}">Agents <span>↗</span></a></div>
         @forelse($recentAgentVersions as $version)
-            <div class="compact-history-row"><span class="history-marker">✳</span><span><strong>{{ $version->agent?->name ?? 'Agent profile' }}</strong><small>v{{ $version->version_number }} · {{ $version->change_summary ?: 'Configuration recorded' }}</small></span><time>{{ $version->created_at->diffForHumans() }}</time></div>
+            <div class="compact-history-row"><span class="history-marker">✳</span><span><strong>{{ $version->agent?->name ?? 'Agent profile' }} · v{{ $version->version_number }}</strong><small>{{ $version->change_summary ?: 'Configuration recorded' }}</small></span><time>{{ $version->created_at->diffForHumans() }}</time></div>
         @empty
             <div class="compact-empty">Agent configuration updates will appear here.</div>
         @endforelse
