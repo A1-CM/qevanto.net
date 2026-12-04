@@ -19,20 +19,20 @@
             <div class="trend-legend"><span><i></i> Recorded runs</span><strong>{{ $recentExecutionCount }} <small>in the last 30 days</small></strong></div>
             <div class="execution-chart" role="img" aria-label="Daily execution records for the last 14 days">
                 @foreach($executionTrend as $day)
-                    <div class="chart-day" aria-label="{{ $day['date'] }}: {{ $day['count'] }} {{ Illuminate\Support\Str::plural('record', $day['count']) }}">
-                        <span class="chart-value">{{ $day['count'] ?: '' }}</span><div class="chart-track"><span class="chart-bar {{ $day['count'] === $executionTrendMaximum ? 'chart-bar-peak' : '' }}" style="height: {{ $day['count'] > 0 ? max(10, (int) round(($day['count'] / $executionTrendMaximum) * 100)) : 2 }}%" title="{{ $day['date'] }} · {{ $day['count'] }} {{ Illuminate\Support\Str::plural('record', $day['count']) }}"></span></div><span class="chart-label">{{ $day['label'] }}</span>
+                    <div class="chart-day" aria-label="{{ $day['date'] }}: {{ $day['count'] }} {{ $day['count'] === 1 ? 'record' : 'records' }}">
+                        <span class="chart-value">{{ $day['count'] ?: '' }}</span><div class="chart-track"><span class="chart-bar {{ $day['count'] === $executionTrendMaximum ? 'chart-bar-peak' : '' }}" style="height: {{ $day['count'] > 0 ? max(10, (int) round(($day['count'] / $executionTrendMaximum) * 100)) : 2 }}%" title="{{ $day['date'] }} · {{ $day['count'] }} {{ $day['count'] === 1 ? 'record' : 'records' }}"></span></div><span class="chart-label">{{ $day['label'] }}</span>
                     </div>
                 @endforeach
             </div>
             <div class="chart-date-range"><span>{{ $executionTrend->first()['date'] }}</span><span>{{ $executionTrend->last()['date'] }}</span></div>
         @else
-            <div class="chart-empty-state"><div class="chart-empty-art"><span>↗</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>Your execution history starts here</strong><p>Add a manual record or import existing evidence to see activity in this chart.</p><a class="button button-dark button-sm" href="{{ route('workspace.executions') }}">Add an execution record <span>→</span></a></div>
+            <div class="chart-empty-state"><div class="chart-empty-art"><span>↗</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>Your first run starts with a record.</strong><p>Add a manual record or import existing evidence to see activity in this chart.</p><a class="button button-dark button-sm" href="{{ route('workspace.executions') }}">Add an execution record <span>→</span></a></div>
         @endif
     </section>
 
     <section class="panel overview-health-panel">
         <div class="overview-panel-heading"><div><span class="panel-eyebrow">RECORD QUALITY</span><h2>Workspace pulse</h2><p>Based on data your team has recorded</p></div><span class="pulse-decoration">✧</span></div>
-        <div class="pulse-score-wrap"><div class="pulse-score-ring"><span>{{ $averageEvaluationScore !== null ? number_format((float) $averageEvaluationScore, 0) : '—' }}</span><small>{{ $averageEvaluationScore !== null ? 'SCORE' : 'NO SCORE' }}</small></div><div class="pulse-score-copy"><strong>Evaluation average</strong><span>{{ $averageEvaluationScore !== null ? 'Across '.number_format($scoredEvaluationCount).' scored '.IlluminateSupportStr::plural('result', $scoredEvaluationCount) : 'Add scored results to establish a baseline.' }}</span><a href="{{ route('workspace.evaluations') }}">View evaluations <b>→</b></a></div></div>
+        <div class="pulse-score-wrap"><div class="pulse-score-ring"><span>{{ $averageEvaluationScore !== null ? number_format((float) $averageEvaluationScore, 1) : '—' }}</span><small>{{ $averageEvaluationScore !== null ? '/ 100' : 'NO SCORE' }}</small></div><div class="pulse-score-copy"><strong>Evaluation average</strong><span>{{ $averageEvaluationScore !== null ? number_format((float) $averageEvaluationScore, 1).' / 100 · '.$scoredEvaluationCount.' scored result(s)' : 'Add scored results to establish a baseline.' }}</span><a href="{{ route('workspace.evaluations') }}">View evaluations <b>→</b></a></div></div>
         <div class="status-breakdown-heading"><strong>Execution records</strong><span>{{ number_format($runCount) }} total</span></div>
         @if($runCount > 0)
             <div class="status-stack" role="img" aria-label="Execution record statuses: @foreach($executionStatusCounts as $statusCount) {{ $statusCount->status_count }} {{ $statusCount->status }}@if(!$loop->last), @endif @endforeach">
@@ -61,7 +61,7 @@
         @endforelse
     </section>
     <section class="panel overview-setup-panel">
-        <div class="overview-panel-heading"><div><span class="panel-eyebrow">WORKSPACE SETUP</span><h2>Build your foundation</h2><p>{{ $setupComplete ? 'Your core setup is complete.' : $completedSetupSteps.' of '.count($setupSteps).' steps complete' }}</p></div><span class="setup-completion">{{ $completedSetupSteps }}<small>/{{ count($setupSteps) }}</small></span></div>
+        <div class="overview-panel-heading"><div><span class="panel-eyebrow">WORKSPACE SETUP</span><h2>Build your foundation</h2><p>{{ $setupComplete ? 'Your core setup is complete.' : $completedSetupSteps.' of '.count($setupSteps).' setup steps complete.' }}</p></div><span class="setup-completion">{{ $completedSetupSteps }}<small>/{{ count($setupSteps) }}</small></span></div>
         <div class="setup-progress-track"><span style="width: {{ count($setupSteps) ? ($completedSetupSteps / count($setupSteps)) * 100 : 0 }}%"></span></div>
         <div class="setup-step-list">
             @foreach($setupSteps as $step)
@@ -72,7 +72,7 @@
 </div>
 
 <div class="overview-bottom-grid">
-    <section class="panel overview-version-panel"><div class="overview-panel-heading"><div><span class="panel-eyebrow">CHANGE HISTORY</span><h2>Agent updates</h2></div><a class="panel-more-link" href="{{ route('workspace.agents') }}">Agents <span>↗</span></a></div>
+    <section class="panel overview-version-panel"><div class="overview-panel-heading"><div><span class="panel-eyebrow">CHANGE HISTORY</span><h2>Agent configuration changes</h2></div><a class="panel-more-link" href="{{ route('workspace.agents') }}">Agents <span>↗</span></a></div>
         @forelse($recentAgentVersions as $version)
             <div class="compact-history-row"><span class="history-marker">✳</span><span><strong>{{ $version->agent?->name ?? 'Agent profile' }}</strong><small>v{{ $version->version_number }} · {{ $version->change_summary ?: 'Configuration recorded' }}</small></span><time>{{ $version->created_at->diffForHumans() }}</time></div>
         @empty
@@ -91,6 +91,20 @@
             <div class="compact-activity-row"><span class="activity-marker">{{ str_starts_with($activity->action, 'issue.') ? '!' : '·' }}</span><span><strong>{{ \Illuminate\Support\Str::headline(str_replace('.', ' ', $activity->action)) }}</strong><small>{{ $activity->user?->name ?? 'Workspace system' }}</small></span><time>{{ $activity->created_at->diffForHumans() }}</time></div>
         @empty
             <div class="compact-empty">Team changes and reviews will appear here.</div>
+        @endforelse
+    </section>
+    <section class="panel overview-workflow-panel"><div class="overview-panel-heading"><div><span class="panel-eyebrow">PROCESS LIBRARY</span><h2>Workflow status · {{ $workflowCount }}</h2></div><a class="panel-more-link" href="{{ route('workspace.workflows') }}">Workflows <span>↗</span></a></div>
+        @forelse($workflowStatusCounts as $statusCount)
+            <div class="workflow-status-row"><span class="workflow-status-mark workflow-mark-{{ \Illuminate\Support\Str::slug($statusCount->status) }}"></span><span>{{ ucfirst($statusCount->status) }} definitions</span><strong>{{ number_format($statusCount->status_count) }}</strong></div>
+        @empty
+            <div class="compact-empty">Workflow status will appear when your team defines a process.</div>
+        @endforelse
+    </section>
+    <section class="panel overview-evaluation-panel"><div class="overview-panel-heading"><div><span class="panel-eyebrow">REVIEW HISTORY</span><h2>Recent evaluations</h2></div><a class="panel-more-link" href="{{ route('workspace.evaluations') }}">Results <span>↗</span></a></div>
+        @forelse($recentEvaluations as $result)
+            <div class="compact-evaluation-row"><span class="evaluation-marker">◉</span><span><strong>{{ $result->evaluationCase?->name ?? 'Evaluation result' }}</strong><small>{{ $result->agent?->name ?? 'Agent not specified' }} · {{ ucfirst(str_replace('_', ' ', $result->outcome)) }}</small></span><b>{{ $result->score !== null ? number_format((float) $result->score, 1).' / 100' : 'N/A' }}</b></div>
+        @empty
+            <div class="compact-empty">Evaluation results appear when your team records a review.</div>
         @endforelse
     </section>
 </div>
