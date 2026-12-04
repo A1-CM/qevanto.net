@@ -290,8 +290,15 @@ chatForm?.addEventListener('submit', (event) => {
     sendChatMessage(chatInput?.value ?? '');
 });
 
-document.querySelectorAll('[data-chat-suggestion]').forEach((button) => {
-    button.addEventListener('click', () => sendChatMessage(button.dataset.chatSuggestion ?? ''));
+chatPanel?.addEventListener('click', (event) => {
+    const suggestion = event.target.closest('[data-chat-suggestion]');
+    if (!suggestion) {
+        return;
+    }
+
+    event.preventDefault();
+    openChat();
+    sendChatMessage(suggestion.dataset.chatSuggestion ?? '');
 });
 
 const evaluationCaseSelect = document.querySelector('#evaluation-case');

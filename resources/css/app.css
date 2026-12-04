@@ -31,7 +31,7 @@ body,button,input,textarea,select{font-family:var(--font-sans)}
 .pricing-faq summary{color:#142238;font-size:15px;font-weight:650;cursor:pointer}
 .pricing-faq details p{margin:12px 0 0;color:#5b6f82;font-size:14px;line-height:1.7}
 .chat-links{display:flex;flex-wrap:wrap;gap:6px}
-.chat-links a{display:inline-flex;align-items:center;margin:0;padding:7px 9px;border:1px solid #dce6ed;border-radius:7px;background:#fbfdff;color:#117d79;font-size:11px}
+.chat-links button{display:inline-flex;align-items:center;margin:0;padding:7px 9px;border:1px solid #dce6ed;border-radius:7px;background:#fbfdff;color:#117d79;font:inherit;font-size:11px;cursor:pointer}
 @media(max-width:620px){.billing-toggle{margin-bottom:20px}.pricing-faq{margin-top:56px}}
 
 /* Keep the document as the scroll container on mobile and embedded browsers. */

@@ -133,14 +133,14 @@ class MarketingAndEvaluationTest extends TestCase
             ->assertSee('Already have a workspace?');
     }
 
-    public function test_public_product_assistant_links_to_product_pricing_and_contact(): void
+    public function test_public_product_assistant_offers_chat_questions_for_product_pricing_and_contact(): void
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('aria-label="Qevanto pages"', false)
-            ->assertSee('Product guide')
-            ->assertSee('Pricing')
-            ->assertSee('Contact the team');
+            ->assertSee('aria-label="Quick questions"', false)
+            ->assertSee('data-chat-suggestion="How does Qevanto Weave help teams understand agent workflows?"', false)
+            ->assertSee('data-chat-suggestion="What plans and pricing does Qevanto offer?"', false)
+            ->assertSee('data-chat-suggestion="How can I contact the Qevanto team?"', false);
     }
 
     public function test_pricing_page_shows_indicative_plan_rates_and_a_prefilled_team_request(): void
