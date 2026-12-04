@@ -472,3 +472,65 @@ document.querySelectorAll('[data-execution-task-list]').forEach((executionTaskLi
 
     reindexTasks();
 });
+
+const workspaceSidebar = document.querySelector('#workspace-sidebar');
+const workspaceSidebarScrim = document.querySelector('.workspace-sidebar-scrim');
+const workspaceSidebarToggle = document.querySelector('[data-sidebar-toggle]');
+const closeWorkspaceSidebar = () => {
+    workspaceSidebar?.classList.remove('is-open');
+    workspaceSidebarScrim?.classList.remove('is-open');
+    workspaceSidebarToggle?.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('workspace-navigation-open');
+};
+
+workspaceSidebarToggle?.addEventListener('click', () => {
+    const isOpen = workspaceSidebar?.classList.toggle('is-open') ?? false;
+    workspaceSidebarScrim?.classList.toggle('is-open', isOpen);
+    workspaceSidebarToggle.setAttribute('aria-expanded', String(isOpen));
+    document.body.classList.toggle('workspace-navigation-open', isOpen);
+});
+workspaceSidebarScrim?.addEventListener('click', closeWorkspaceSidebar);
+workspaceSidebar?.querySelectorAll('nav a').forEach((link) => {
+    link.addEventListener('click', closeWorkspaceSidebar);
+});
+
+let lastWorkspaceDialogTrigger = null;
+document.querySelectorAll('[data-open-dialog]').forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+        const dialog = document.getElementById(trigger.dataset.openDialog);
+        if (!(dialog instanceof HTMLDialogElement)) {
+            return;
+        }
+
+        lastWorkspaceDialogTrigger = trigger;
+        if (dialog.id === 'workspace-help-dialog') {
+            const pageHeading = document.querySelector('.app-main-content h1')?.textContent?.trim();
+            const pageSummary = document.querySelector('.app-main-content .subhead')?.textContent?.trim();
+            const helpContext = dialog.querySelector('[data-help-context]');
+            if (helpContext) {
+                helpContext.textContent = pageHeading
+                    ? `${pageHeading}${pageSummary ? ` — ${pageSummary}` : ''}`
+                    : 'Use the workspace navigation to review records, access, and team activity.';
+            }
+        }
+
+        dialog.showModal();
+        dialog.querySelector('[data-close-dialog]')?.focus();
+    });
+});
+
+document.querySelectorAll('.workspace-dialog').forEach((dialog) => {
+    dialog.querySelector('[data-close-dialog]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            dialog.close();
+        }
+    });
+    dialog.addEventListener('close', () => lastWorkspaceDialogTrigger?.focus());
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        closeWorkspaceSidebar();
+    }
+});

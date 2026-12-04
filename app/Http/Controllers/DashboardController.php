@@ -30,12 +30,40 @@ class DashboardController extends Controller
             ->first();
         $agentCount = AgentProfile::where('workspace_id', $workspace->id)->count();
         $workflowCount = WorkflowDefinition::where('workspace_id', $workspace->id)->count();
+        $activeWorkflowCount = WorkflowDefinition::where('workspace_id', $workspace->id)->where('status', 'active')->count();
         $workflowStatusCounts = WorkflowDefinition::where('workspace_id', $workspace->id)
             ->selectRaw('status, COUNT(*) as status_count')
             ->groupBy('status')
             ->orderBy('status')
             ->get();
         $runCount = ExecutionRecord::where('workspace_id', $workspace->id)->count();
+        $recentExecutionCount = ExecutionRecord::where('workspace_id', $workspace->id)
+            ->where('created_at', '>=', now()->subDays(30))
+            ->count();
+        $executionStatusCounts = ExecutionRecord::where('workspace_id', $workspace->id)
+            ->selectRaw('status, COUNT(*) as status_count')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get();
+        $dailyExecutionCounts = ExecutionRecord::where('workspace_id', $workspace->id)
+            ->where('created_at', '>=', today()->subDays(13))
+            ->selectRaw('DATE(created_at) as execution_date, COUNT(*) as record_count')
+            ->groupBy('execution_date')
+            ->orderBy('execution_date')
+            ->get()
+            ->keyBy('execution_date');
+        $executionTrend = collect(range(13, 0))->map(function (int $daysAgo) use ($dailyExecutionCounts): array {
+            $date = today()->subDays($daysAgo);
+            $count = (int) ($dailyExecutionCounts->get($date->toDateString())?->record_count ?? 0);
+
+            return [
+                'label' => $date->format('D'),
+                'date' => $date->format('M j'),
+                'count' => $count,
+                'height' => $count > 0 ? max(8, $count) : 0,
+            ];
+        });
+        $executionTrendMaximum = max(1, (int) $executionTrend->max('count'));
         $evaluationCaseCount = EvaluationCase::whereHas('suite', fn ($query) => $query->where('workspace_id', $workspace->id))->count();
         $evaluationResultCount = (clone $evaluationResults)->count();
         $setupSteps = [
@@ -65,8 +93,13 @@ class DashboardController extends Controller
                 ->limit(5)
                 ->get(),
             'workflowCount' => $workflowCount,
+            'activeWorkflowCount' => $activeWorkflowCount,
             'workflowStatusCounts' => $workflowStatusCounts,
             'runCount' => $runCount,
+            'recentExecutionCount' => $recentExecutionCount,
+            'executionStatusCounts' => $executionStatusCounts,
+            'executionTrend' => $executionTrend,
+            'executionTrendMaximum' => $executionTrendMaximum,
             'setupSteps' => $setupSteps,
             'completedSetupSteps' => $completedSetupSteps,
             'setupComplete' => ! $nextStepFound,
